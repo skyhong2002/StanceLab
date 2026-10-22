@@ -8,6 +8,7 @@
     RefreshCw,
   } from "@lucide/svelte";
   import { renderMarkdown } from "$lib/markdown";
+  import { tr } from "$lib/i18n";
 
   interface Props {
     body: string | null;
@@ -38,18 +39,23 @@
   <div class="standalone-head">
     <span class="standalone-name">
       <span class="standalone-glyph"><Bot /></span>
-      LLM 回答
+      {tr("LLM 回答", "LLM response")}
     </span>
   </div>
 
   <div class="standalone-body">
     {#if isLoading}
-      <div class="typing-dots" aria-label="LLM is thinking">
+      <div
+        class="typing-dots"
+        aria-label={tr("LLM 正在思考", "LLM is thinking")}
+      >
         <span></span><span></span><span></span>
       </div>
     {:else if error}
       <p style="color: var(--ink-2);">
-        <strong>Couldn't reach the model.</strong><br />
+        <strong
+          >{tr("無法連線到語言模型。", "Couldn't reach the model.")}</strong
+        ><br />
         <span class="muted text-sans" style="font-size: 12px;">{error}</span>
       </p>
     {:else if body}
@@ -66,7 +72,9 @@
             onclick={() => (showThinking = !showThinking)}
           >
             {#if showThinking}<ChevronUp />{:else}<ChevronDown />{/if}
-            {showThinking ? "隱藏思考過程" : "查看思考過程"}
+            {showThinking
+              ? tr("隱藏思考過程", "Hide reasoning")
+              : tr("查看思考過程", "View reasoning")}
           </button>
           {#if showThinking}
             <div class="thinking-content">
@@ -82,17 +90,29 @@
 
   {#if !isLoading && !error && !isStreaming}
     <div class="standalone-foot">
-      <button class="notebook-btn" title="Add to notebook" onclick={onSendToNotepad}>
+      <button
+        class="notebook-btn"
+        title={tr("加入記事本", "Add to notebook")}
+        onclick={onSendToNotepad}
+      >
         <FilePlus />
       </button>
-      <button class="persona-followup" title="Reply" onclick={onUseAsFollowUp}>
+      <button
+        class="persona-followup"
+        title={tr("回覆", "Reply")}
+        onclick={onUseAsFollowUp}
+      >
         <Reply />
       </button>
     </div>
   {/if}
   {#if !isLoading && error}
     <div class="standalone-foot">
-      <button class="persona-followup" title="Retry" onclick={onRetry}>
+      <button
+        class="persona-followup"
+        title={tr("重試", "Retry")}
+        onclick={onRetry}
+      >
         <RefreshCw />
       </button>
     </div>

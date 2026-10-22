@@ -9,6 +9,7 @@
     type ApiProviderId,
     type ModelOption,
   } from "$lib/stores/settings.svelte";
+  import { tr } from "$lib/i18n";
 
   interface Props {
     id?: string;
@@ -57,6 +58,17 @@
         })
       : providerModels,
   );
+
+  function modelBlurb(model: ModelOption) {
+    return tr(model.blurb, model.blurbEn ?? model.blurb);
+  }
+
+  function tierLabel(tier: ModelOption["tier"]) {
+    return tr(
+      tier === "flagship" ? "旗艦" : tier === "balanced" ? "均衡" : "快速",
+      tier,
+    );
+  }
 
   function openMenu() {
     open = true;
@@ -140,7 +152,10 @@
     {id}
     class="field"
     type="text"
-    placeholder="e.g. anthropic/claude-3.5-haiku"
+    placeholder={tr(
+      "例如：anthropic/claude-3.5-haiku",
+      "e.g. anthropic/claude-3.5-haiku",
+    )}
     value={customDraft}
     oninput={(e) => {
       customDraft = e.currentTarget.value;
@@ -150,7 +165,7 @@
     autocomplete="off"
   />
   <button class="link-button" onclick={leaveCustom} type="button">
-    ← Pick from suggested
+    ← {tr("從建議清單選擇", "Pick from suggested")}
   </button>
 {:else}
   <div class="model-select">
@@ -174,13 +189,17 @@
           <span class="model-trigger-id">{currentMeta.id}</span>
         </span>
       {:else}
-        <span class="model-badge model-badge-custom">Custom</span>
+        <span class="model-badge model-badge-custom"
+          >{tr("自訂", "Custom")}</span
+        >
         <span class="model-trigger-main">
-          <span class="model-trigger-name">{value || "Choose a model…"}</span>
+          <span class="model-trigger-name"
+            >{value || tr("選擇模型…", "Choose a model…")}</span
+          >
           <span class="model-trigger-id">
             {apiProvider === "openrouter"
-              ? "OpenRouter model ID"
-              : "OpenCode Go chat model ID"}
+              ? tr("OpenRouter 模型 ID", "OpenRouter model ID")
+              : tr("OpenCode Go 聊天模型 ID", "OpenCode Go chat model ID")}
           </span>
         </span>
       {/if}
@@ -223,7 +242,7 @@
             bind:this={searchEl}
             class="model-search"
             type="text"
-            placeholder="Search models…"
+            placeholder={tr("搜尋模型…", "Search models…")}
             value={query}
             oninput={(e) => {
               query = e.currentTarget.value;
@@ -254,10 +273,10 @@
                   <span class="model-option-row">
                     <span class="model-option-name">{m.name}</span>
                     <span class="model-option-tier model-option-tier-{m.tier}">
-                      {m.tier}
+                      {tierLabel(m.tier)}
                     </span>
                   </span>
-                  <span class="model-option-blurb">{m.blurb}</span>
+                  <span class="model-option-blurb">{modelBlurb(m)}</span>
                   <span class="model-option-id">{m.id}</span>
                 </span>
                 {#if value === m.id}
@@ -268,7 +287,10 @@
           {/each}
           {#if filtered.length === 0}
             <li class="model-empty">
-              No matches. Try a different search, or use a custom ID.
+              {tr(
+                "找不到符合項目。請換個搜尋詞，或使用自訂 ID。",
+                "No matches. Try a different search, or use a custom ID.",
+              )}
             </li>
           {/if}
           <li>
@@ -281,13 +303,18 @@
               role="option"
               aria-selected="false"
             >
-              <span class="model-badge model-badge-custom">Custom</span>
+              <span class="model-badge model-badge-custom"
+                >{tr("自訂", "Custom")}</span
+              >
               <span class="model-option-body">
-                <span class="model-option-name">Use a custom model ID…</span>
+                <span class="model-option-name"
+                  >{tr("使用自訂模型 ID…", "Use a custom model ID…")}</span
+                >
                 <span class="model-option-blurb">
-                  Paste any {apiProvider === "openrouter"
-                    ? "OpenRouter"
-                    : "OpenCode Go chat"} model identifier.
+                  {tr(
+                    `貼上任何 ${apiProvider === "openrouter" ? "OpenRouter" : "OpenCode Go 聊天"} 模型識別碼。`,
+                    `Paste any ${apiProvider === "openrouter" ? "OpenRouter" : "OpenCode Go chat"} model identifier.`,
+                  )}
                 </span>
               </span>
             </button>

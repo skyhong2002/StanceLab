@@ -3,13 +3,45 @@ import type { RequestHandler } from "./$types";
 const OPENCODE_GO_CHAT_ENDPOINT =
   "https://opencode.ai/zen/go/v1/chat/completions";
 
-export const POST: RequestHandler = async ({ request }) => {
-  const authorization = request.headers.get("authorization");
+function bearerToken(value: string): string {
+  return /^Bearer\s/i.test(value) ? value : `Bearer ${value}`;
+}
+
+function serverAuthorization(platform: App.Platform | undefined): string {
+  const platformKey = (
+    platform?.env as { OPENCODE_GO_API_KEY?: string } | undefined
+  )?.OPENCODE_GO_API_KEY?.trim();
+  if (platformKey) return bearerToken(platformKey);
+
+  // Vite/SvelteKit local development exposes process.env. Cloudflare Workers
+  // expose the same secret through platform.env above.
+  const processKey =
+    typeof process !== "undefined"
+      ? process.env.OPENCODE_GO_API_KEY?.trim()
+      : undefined;
+  return processKey ? bearerToken(processKey) : "";
+}
+
+export const GET: RequestHandler = async ({ platform }) => {
+  const configured = Boolean(serverAuthorization(platform));
+  return new Response(JSON.stringify({ configured }), {
+    headers: {
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+    },
+  });
+};
+
+export const POST: RequestHandler = async ({ request, platform }) => {
+  const authorization =
+    request.headers.get("authorization") ?? serverAuthorization(platform);
   if (!authorization) {
     return new Response(
-      JSON.stringify({ error: { message: "Missing Authorization header" } }),
+      JSON.stringify({
+        error: { message: "OpenCode Go access is not configured" },
+      }),
       {
-        status: 401,
+        status: 503,
         headers: { "Content-Type": "application/json" },
       },
     );

@@ -6,8 +6,9 @@ import {
   type PersonaKind,
 } from "$lib/data/personas";
 
-const STORAGE_KEY = "stancelab.settings.v1";
+const STORAGE_KEY = "stancelab.settings.v3";
 export type ApiProviderId = "openrouter" | "opencode-go";
+export type Language = "zh-Hant" | "en";
 
 export interface ApiProviderOption {
   id: ApiProviderId;
@@ -42,12 +43,11 @@ export const API_PROVIDERS: ApiProviderOption[] = [
 
 export const DEFAULT_MODEL_BY_PROVIDER: Record<ApiProviderId, string> = {
   openrouter: "anthropic/claude-sonnet-4.6",
-  "opencode-go": "glm-5.1",
+  "opencode-go": "deepseek-v4-flash",
 };
 
-const DEFAULT_MODEL = DEFAULT_MODEL_BY_PROVIDER.openrouter;
-
 interface Persisted {
+  language: Language;
   apiProvider: ApiProviderId;
   apiKey: string;
   model: string;
@@ -59,9 +59,10 @@ interface Persisted {
 
 function defaults(): Persisted {
   return {
-    apiProvider: "openrouter",
+    language: "zh-Hant",
+    apiProvider: "opencode-go",
     apiKey: "",
-    model: DEFAULT_MODEL,
+    model: DEFAULT_MODEL_BY_PROVIDER["opencode-go"],
     prompts: { ...DEFAULT_PROMPTS },
     standalonePrompt: DEFAULT_STANDALONE_PROMPT,
     demoMode: false,
@@ -76,8 +77,10 @@ function load(): Persisted {
     if (!raw) return defaults();
     const parsed = JSON.parse(raw);
     const apiProvider: ApiProviderId =
-      parsed.apiProvider === "opencode-go" ? "opencode-go" : "openrouter";
+      parsed.apiProvider === "openrouter" ? "openrouter" : "opencode-go";
+    const language: Language = parsed.language === "en" ? "en" : "zh-Hant";
     return {
+      language,
       apiProvider,
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : "",
       model:
@@ -105,6 +108,7 @@ if (browser) {
   $effect.root(() => {
     $effect(() => {
       const payload = JSON.stringify({
+        language: settings.language,
         apiProvider: settings.apiProvider,
         apiKey: settings.apiKey,
         model: settings.model,
@@ -126,6 +130,7 @@ export interface ModelOption {
   name: string;
   provider: ModelProvider;
   blurb: string;
+  blurbEn?: string;
   tier: "flagship" | "balanced" | "fast";
 }
 
@@ -136,6 +141,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     name: "Claude Opus 4.8",
     provider: "anthropic",
     blurb: "最強的推理。",
+    blurbEn: "The strongest reasoning.",
     tier: "flagship",
   },
   {
@@ -144,6 +150,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     name: "Claude Sonnet 4.6",
     provider: "anthropic",
     blurb: "在三種聲音間都能細膩推理。",
+    blurbEn: "Nuanced reasoning across all three voices.",
     tier: "flagship",
   },
   {
@@ -152,6 +159,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     name: "Gemini 3.1 Pro",
     provider: "google",
     blurb: "長脈絡推理，預覽版。",
+    blurbEn: "Long-context reasoning, in preview.",
     tier: "flagship",
   },
   {
@@ -160,6 +168,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     name: "Gemini 3.5 Flash",
     provider: "google",
     blurb: "回應俐落，成本低廉。",
+    blurbEn: "Crisp responses at a lower cost.",
     tier: "fast",
   },
   {
@@ -168,6 +177,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     name: "GPT-5.5",
     provider: "openai",
     blurb: "OpenAI 全能旗艦。",
+    blurbEn: "OpenAI's all-purpose flagship.",
     tier: "flagship",
   },
   {
@@ -176,6 +186,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     name: "GPT-5.4 Mini",
     provider: "openai",
     blurb: "更小、更快、更便宜。",
+    blurbEn: "Smaller, faster, and more affordable.",
     tier: "fast",
   },
   {
@@ -183,7 +194,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "glm-5.1",
     name: "GLM-5.1",
     provider: "opencode",
-    blurb: "Strong Go coding model with the highest per-request budget.",
+    blurb: "OpenCode Go 中每次請求預算最高的強大程式模型。",
+    blurbEn: "Strong Go coding model with the highest per-request budget.",
     tier: "flagship",
   },
   {
@@ -191,7 +203,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "glm-5",
     name: "GLM-5",
     provider: "opencode",
-    blurb: "Balanced reasoning through OpenCode Go.",
+    blurb: "透過 OpenCode Go 提供均衡推理。",
+    blurbEn: "Balanced reasoning through OpenCode Go.",
     tier: "balanced",
   },
   {
@@ -199,7 +212,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "kimi-k2.6",
     name: "Kimi K2.6",
     provider: "opencode",
-    blurb: "Current Kimi option on the Go chat endpoint.",
+    blurb: "Go 聊天端點上的最新 Kimi 選項。",
+    blurbEn: "Current Kimi option on the Go chat endpoint.",
     tier: "balanced",
   },
   {
@@ -207,7 +221,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "kimi-k2.5",
     name: "Kimi K2.5",
     provider: "opencode",
-    blurb: "Lower-cost Kimi option for longer sessions.",
+    blurb: "適合較長工作階段的低成本 Kimi 選項。",
+    blurbEn: "Lower-cost Kimi option for longer sessions.",
     tier: "balanced",
   },
   {
@@ -215,7 +230,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "deepseek-v4-pro",
     name: "DeepSeek V4 Pro",
     provider: "opencode",
-    blurb: "Deeper reasoning model on Go.",
+    blurb: "Go 上更深入的推理模型。",
+    blurbEn: "Deeper reasoning model on Go.",
     tier: "flagship",
   },
   {
@@ -223,7 +239,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "deepseek-v4-flash",
     name: "DeepSeek V4 Flash",
     provider: "opencode",
-    blurb: "Fast, high-volume Go model.",
+    blurb: "快速、適合大量使用的 Go 模型。",
+    blurbEn: "Fast, high-volume Go model.",
     tier: "fast",
   },
   {
@@ -231,7 +248,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "mimo-v2.5",
     name: "MiMo-V2.5",
     provider: "opencode",
-    blurb: "Long-context Go chat model.",
+    blurb: "支援長脈絡的 Go 聊天模型。",
+    blurbEn: "Long-context Go chat model.",
     tier: "balanced",
   },
   {
@@ -239,7 +257,8 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "mimo-v2.5-pro",
     name: "MiMo-V2.5 Pro",
     provider: "opencode",
-    blurb: "Higher-capability MiMo option.",
+    blurb: "能力更高的 MiMo 選項。",
+    blurbEn: "Higher-capability MiMo option.",
     tier: "flagship",
   },
 ];
@@ -263,6 +282,11 @@ export const PROVIDER_LABEL: Record<ModelProvider, string> = {
 
 export function clearKey() {
   settings.apiKey = "";
+}
+
+/** OpenCode Go can use the host's server-side Demo credential. */
+export function canUseLiveApi(): boolean {
+  return settings.apiProvider === "opencode-go" || Boolean(settings.apiKey);
 }
 
 export function resetPrompts() {

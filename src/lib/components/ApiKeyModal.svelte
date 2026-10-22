@@ -7,6 +7,7 @@
     settings,
     type ApiProviderId,
   } from "$lib/stores/settings.svelte";
+  import { tr } from "$lib/i18n";
 
   interface Props {
     onClose: () => void;
@@ -22,6 +23,24 @@
     API_PROVIDERS.find((p) => p.id === providerDraft) ?? API_PROVIDERS[0],
   );
 
+  function providerHelp(id: ApiProviderId) {
+    return id === "openrouter"
+      ? tr(
+          "使用任何 OpenRouter 聊天完成模型。",
+          "Use any OpenRouter chat-completions model.",
+        )
+      : tr(
+          "使用 OpenCode Go 提供的聊天完成模型。",
+          "Use chat-completions models exposed through OpenCode Go.",
+        );
+  }
+
+  function keyLabel(id: ApiProviderId) {
+    return id === "openrouter"
+      ? tr("OpenRouter API 金鑰", "OpenRouter API key")
+      : tr("OpenCode Go API 金鑰", "OpenCode Go API key");
+  }
+
   function chooseProvider(id: ApiProviderId) {
     providerDraft = id;
     modelDraft = DEFAULT_MODEL_BY_PROVIDER[id];
@@ -31,8 +50,11 @@
 
   function save() {
     const k = keyDraft.trim();
-    if (!k) {
-      error = `Paste your ${providerMeta.name} key, or use demo mode below.`;
+    if (!k && providerDraft !== "opencode-go") {
+      error = tr(
+        `請貼上 ${providerMeta.name} 金鑰，或使用下方的 Demo 模式。`,
+        `Paste your ${providerMeta.name} key, or use demo mode below.`,
+      );
       return;
     }
     settings.apiProvider = providerDraft;
@@ -69,26 +91,36 @@
       <div class="api-modal-title">
         <span class="api-modal-icon"><Key /></span>
         <div>
-          <div class="pane-title-main">Add an API key</div>
+          <div class="pane-title-main">
+            {tr("新增 API 金鑰", "Add an API key")}
+          </div>
           <div class="pane-title-sub">
-            StanceLab's three voices and question generator use your selected
-            provider for model calls.
+            {tr(
+              "StanceLab 的三種聲音與問題產生器會使用你選擇的 Provider 呼叫模型。",
+              "StanceLab's three voices and question generator use your selected provider for model calls.",
+            )}
           </div>
         </div>
       </div>
-      <button class="icon-btn" onclick={onClose} title="Close"
+      <button class="icon-btn" onclick={onClose} title={tr("關閉", "Close")}
         ><X /></button
       >
     </header>
 
     <div class="api-modal-body">
       <p class="muted text-sans" style="font-size: 13px; margin: 0 0 14px;">
-        Don't have a key? Choose OpenRouter for pay-as-you-go access, or
-        OpenCode Go if you already subscribe to Go.
+        {tr(
+          "沒有金鑰嗎？如果你想按量付費，請選擇 OpenRouter；如果你已訂閱 Go，請選擇 OpenCode Go。",
+          "Don't have a key? Choose OpenRouter for pay-as-you-go access, or OpenCode Go if you already subscribe to Go.",
+        )}
       </p>
 
-      <div class="api-label">Provider</div>
-      <div class="provider-toggle" role="radiogroup" aria-label="API provider">
+      <div class="api-label">{tr("提供者", "Provider")}</div>
+      <div
+        class="provider-toggle"
+        role="radiogroup"
+        aria-label={tr("API Provider", "API provider")}
+      >
         {#each API_PROVIDERS as provider (provider.id)}
           <button
             type="button"
@@ -98,32 +130,32 @@
             aria-checked={providerDraft === provider.id}
           >
             <strong>{provider.name}</strong>
-            <span>{provider.help}</span>
+            <span>{providerHelp(provider.id)}</span>
           </button>
         {/each}
       </div>
 
       <p class="muted text-sans" style="font-size: 13px; margin: 14px 0;">
-        Need a key?
+        {tr("需要金鑰嗎？", "Need a key?")}
         {#if providerDraft === "openrouter"}
           <a
             href="https://openrouter.ai/keys"
             target="_blank"
             rel="noreferrer noopener"
-            class="link-inline">Open OpenRouter</a
+            class="link-inline">{tr("開啟 OpenRouter", "Open OpenRouter")}</a
           >
         {:else}
           <a
             href="https://opencode.ai/zen"
             target="_blank"
             rel="noreferrer noopener"
-            class="link-inline">Open OpenCode Go</a
+            class="link-inline">{tr("開啟 OpenCode Go", "Open OpenCode Go")}</a
           >
         {/if}.
       </p>
 
       <label class="api-label" for="api-key-input"
-        >{providerMeta.keyLabel}</label
+        >{keyLabel(providerMeta.id)}</label
       >
       <div class="api-key-row">
         <input
@@ -142,14 +174,14 @@
         <button
           class="icon-btn"
           onclick={() => (showKey = !showKey)}
-          title={showKey ? "Hide" : "Show"}
+          title={showKey ? tr("隱藏", "Hide") : tr("顯示", "Show")}
         >
-          {showKey ? "Hide" : "Show"}
+          {showKey ? tr("隱藏", "Hide") : tr("顯示", "Show")}
         </button>
       </div>
 
       <label class="api-label" for="api-model-select" style="margin-top: 18px;"
-        >Model</label
+        >{tr("模型", "Model")}</label
       >
       <ModelSelect
         id="api-model-select"
@@ -166,11 +198,27 @@
         <ShieldCheck />
         <div>
           {#if providerDraft === "openrouter"}
-            <strong>Your key stays in this browser.</strong> We never send it anywhere
-            except OpenRouter.
+            <strong
+              >{tr(
+                "你的金鑰會留在此瀏覽器。",
+                "Your key stays in this browser.",
+              )}</strong
+            >
+            {tr(
+              "除了 OpenRouter 之外，我們不會把它傳送到其他地方。",
+              "We never send it anywhere except OpenRouter.",
+            )}
           {:else}
-            <strong>Your key is not stored by StanceLab.</strong> It is forwarded
-            through this app only because OpenCode Go blocks browser-direct requests.
+            <strong
+              >{tr(
+                "StanceLab 不會儲存你的金鑰。",
+                "Your key is not stored by StanceLab.",
+              )}</strong
+            >
+            {tr(
+              "它只會透過此 App 轉送，因為 OpenCode Go 會阻擋瀏覽器直接請求。",
+              "It is forwarded through this app only because OpenCode Go blocks browser-direct requests.",
+            )}
           {/if}
         </div>
       </div>
@@ -178,10 +226,11 @@
 
     <footer class="api-modal-foot">
       <button class="link-button" onclick={useDemo}>
-        Use demo mode (scripted responses)
+        {tr("使用 Demo 模式（預設回應）", "Use demo mode (scripted responses)")}
       </button>
       <button class="btn btn-primary btn-sm" onclick={save}>
-        Save & continue <ArrowRight class="btn-arrow" />
+        {tr("儲存並繼續", "Save & continue")}
+        <ArrowRight class="btn-arrow" />
       </button>
     </footer>
   </div>

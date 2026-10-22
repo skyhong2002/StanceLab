@@ -1,10 +1,7 @@
 <script lang="ts">
   import { Upload, X, ArrowRight } from "@lucide/svelte";
-  import {
-    PROVIDER_LABEL,
-    type ApiProviderId,
-  } from "$lib/stores/settings.svelte";
-  import type { InteractionMode } from "$lib/data/personas";
+  import { PROVIDER_LABEL, settings } from "$lib/stores/settings.svelte";
+  import { tr } from "$lib/i18n";
 
   interface SessionData {
     mode?: string;
@@ -31,7 +28,6 @@
   let { onImport, onClose }: Props = $props();
 
   let parsed: SessionData | null = $state(null);
-  let fileName = $state("");
   let error = $state("");
   let dragging = $state(false);
 
@@ -41,20 +37,38 @@
     err?: string;
   } {
     if (!data || typeof data !== "object") {
-      return { valid: false, err: "Not a valid JSON object." };
+      return {
+        valid: false,
+        err: tr("不是有效的 JSON 物件。", "Not a valid JSON object."),
+      };
     }
     const d = data as SessionData;
     if (d.mode !== "personas" && d.mode !== "standalone") {
       return {
         valid: false,
-        err: 'Missing or invalid "mode" — must be "personas" or "standalone".',
+        err: tr(
+          '缺少或無效的「mode」——必須是 "personas" 或 "standalone"。',
+          'Missing or invalid "mode" — must be "personas" or "standalone".',
+        ),
       };
     }
     if (typeof d.opinion !== "string" || !d.opinion.trim()) {
-      return { valid: false, err: 'Missing or empty "opinion" field.' };
+      return {
+        valid: false,
+        err: tr(
+          "缺少或空白的「opinion」欄位。",
+          'Missing or empty "opinion" field.',
+        ),
+      };
     }
     if (!Array.isArray(d.turns) || d.turns.length === 0) {
-      return { valid: false, err: 'Missing or empty "turns" array.' };
+      return {
+        valid: false,
+        err: tr(
+          "缺少或空白的「turns」陣列。",
+          'Missing or empty "turns" array.',
+        ),
+      };
     }
     return { valid: true, data: d };
   }
@@ -62,9 +76,8 @@
   function handleFile(file: File) {
     error = "";
     parsed = null;
-    fileName = "";
     if (!file.name.endsWith(".json")) {
-      error = "Please select a .json file.";
+      error = tr("請選擇 .json 檔案。", "Please select a .json file.");
       return;
     }
     const reader = new FileReader();
@@ -74,12 +87,15 @@
         const result = validate(raw);
         if (result.valid && result.data) {
           parsed = result.data;
-          fileName = file.name;
         } else {
-          error = result.err ?? "Unknown validation error.";
+          error =
+            result.err ?? tr("未知的驗證錯誤。", "Unknown validation error.");
         }
       } catch {
-        error = "Could not parse JSON. Check the file and try again.";
+        error = tr(
+          "無法解析 JSON，請檢查檔案後再試一次。",
+          "Could not parse JSON. Check the file and try again.",
+        );
       }
     };
     reader.readAsText(file);
@@ -115,8 +131,8 @@
 
   const modeLabel = $derived.by(() => {
     const m = parsed?.mode;
-    if (m === "personas") return "Three personas";
-    if (m === "standalone") return "Standalone LLM";
+    if (m === "personas") return tr("三種聲音", "Three personas");
+    if (m === "standalone") return tr("獨立 LLM", "Standalone LLM");
     return "";
   });
 
@@ -134,13 +150,16 @@
   const formattedDate = $derived.by(() => {
     const ts = parsed?.timestamp;
     if (!ts) return "";
-    return new Date(ts).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return new Date(ts).toLocaleDateString(
+      settings.language === "en" ? "en-US" : "zh-TW",
+      {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      },
+    );
   });
 </script>
 
@@ -164,13 +183,20 @@
       <div class="api-modal-title">
         <span class="api-modal-icon"><Upload /></span>
         <div>
-          <div class="pane-title-main">Import session</div>
+          <div class="pane-title-main">
+            {tr("匯入工作階段", "Import session")}
+          </div>
           <div class="pane-title-sub">
-            Load a previously exported session to review or continue.
+            {tr(
+              "載入先前匯出的工作階段，以便檢視或繼續。",
+              "Load a previously exported session to review or continue.",
+            )}
           </div>
         </div>
       </div>
-      <button class="icon-btn" onclick={onClose} title="Close"><X /></button>
+      <button class="icon-btn" onclick={onClose} title={tr("關閉", "Close")}
+        ><X /></button
+      >
     </header>
 
     <div class="api-modal-body">
@@ -189,8 +215,8 @@
           />
           <Upload />
           <div>
-            <strong>Choose a JSON file</strong>
-            <span>or drag and drop here</span>
+            <strong>{tr("選擇 JSON 檔案", "Choose a JSON file")}</strong>
+            <span>{tr("或拖曳到這裡", "or drag and drop here")}</span>
           </div>
         </label>
         {#if error}
@@ -199,16 +225,16 @@
       {:else}
         <div class="import-preview">
           <div class="import-preview-row">
-            <span class="import-label">Mode</span>
+            <span class="import-label">{tr("模式", "Mode")}</span>
             <span class="import-value">{modeLabel}</span>
           </div>
           <div class="import-preview-row">
-            <span class="import-label">Opinion</span>
+            <span class="import-label">{tr("意見", "Opinion")}</span>
             <span class="import-value">{truncatedOpinion}</span>
           </div>
           {#if parsed.question}
             <div class="import-preview-row">
-              <span class="import-label">Question</span>
+              <span class="import-label">{tr("問題", "Question")}</span>
               <span class="import-value"
                 >{parsed.question.length > 80
                   ? parsed.question.slice(0, 80) + "…"
@@ -217,18 +243,22 @@
             </div>
           {/if}
           <div class="import-preview-row">
-            <span class="import-label">Turns</span>
+            <span class="import-label">{tr("往返", "Turns")}</span>
             <span class="import-value"
-              >{turnCount} exchange{turnCount !== 1 ? "s" : ""}</span
+              >{turnCount}
+              {tr(
+                turnCount === 1 ? "次往返" : "次往返",
+                turnCount === 1 ? "exchange" : "exchanges",
+              )}</span
             >
           </div>
           <div class="import-preview-row">
-            <span class="import-label">Confidence</span>
+            <span class="import-label">{tr("確定程度", "Confidence")}</span>
             <span class="import-value">{parsed.confidence}%</span>
           </div>
           {#if parsed.model || providerLabel}
             <div class="import-preview-row">
-              <span class="import-label">Model</span>
+              <span class="import-label">{tr("模型", "Model")}</span>
               <span class="import-value"
                 >{providerLabel}{parsed.model ? ` / ${parsed.model}` : ""}</span
               >
@@ -236,7 +266,7 @@
           {/if}
           {#if formattedDate}
             <div class="import-preview-row">
-              <span class="import-label">Date</span>
+              <span class="import-label">{tr("日期", "Date")}</span>
               <span class="import-value">{formattedDate}</span>
             </div>
           {/if}
@@ -250,20 +280,22 @@
           class="link-button"
           onclick={() => {
             parsed = null;
-            fileName = "";
             error = "";
           }}
         >
-          Choose different file
+          {tr("選擇其他檔案", "Choose different file")}
         </button>
         <button
           class="btn btn-primary btn-sm"
           onclick={() => onImport(parsed!)}
         >
-          Import session <ArrowRight class="btn-arrow" />
+          {tr("匯入工作階段", "Import session")}
+          <ArrowRight class="btn-arrow" />
         </button>
       {:else}
-        <button class="link-button" onclick={onClose}>Cancel</button>
+        <button class="link-button" onclick={onClose}
+          >{tr("取消", "Cancel")}</button
+        >
       {/if}
     </footer>
   </div>

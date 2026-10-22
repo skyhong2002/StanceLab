@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Pencil } from "@lucide/svelte";
+  import { tr } from "$lib/i18n";
 
   interface Props {
     question: string;
@@ -64,7 +65,13 @@
       onkeydown={onKey}
     />
   {:else}
-    <span class="anchor-text">{question || "我到底想釐清的是什麼？"}</span>
+    <span class="anchor-text"
+      >{question ||
+        tr(
+          "我到底想釐清的是什麼？",
+          "What am I really trying to clarify?",
+        )}</span
+    >
   {/if}
   {#if !editing}
     <button
@@ -73,7 +80,7 @@
         e.stopPropagation();
         editing = true;
       }}
-      title="編輯問題"
+      title={tr("編輯問題", "Edit question")}
     >
       <Pencil />
     </button>

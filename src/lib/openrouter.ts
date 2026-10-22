@@ -28,15 +28,17 @@ export async function chat(
   opts: ChatOptions = {},
 ): Promise<string> {
   const key = settings.apiKey;
-  if (!key) throw new OpenRouterError(0, "No API key configured");
   const apiProvider =
     API_PROVIDERS.find((p) => p.id === settings.apiProvider) ??
     API_PROVIDERS[0];
+  const usesServerCredential = apiProvider.id === "opencode-go";
+  if (!key && !usesServerCredential)
+    throw new OpenRouterError(0, "No API key configured");
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
   };
+  if (key) headers.Authorization = `Bearer ${key}`;
   if (apiProvider.id === "openrouter") {
     headers["HTTP-Referer"] =
       typeof window !== "undefined" ? window.location.origin : "";
@@ -77,15 +79,17 @@ export async function chatStream(
   opts: ChatOptions = {},
 ): Promise<string> {
   const key = settings.apiKey;
-  if (!key) throw new OpenRouterError(0, "No API key configured");
   const apiProvider =
     API_PROVIDERS.find((p) => p.id === settings.apiProvider) ??
     API_PROVIDERS[0];
+  const usesServerCredential = apiProvider.id === "opencode-go";
+  if (!key && !usesServerCredential)
+    throw new OpenRouterError(0, "No API key configured");
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
   };
+  if (key) headers.Authorization = `Bearer ${key}`;
   if (apiProvider.id === "openrouter") {
     headers["HTTP-Referer"] =
       typeof window !== "undefined" ? window.location.origin : "";

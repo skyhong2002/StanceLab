@@ -14,6 +14,7 @@
     type PersonaKind,
     type Turn,
   } from "$lib/data/personas";
+  import { tr } from "$lib/i18n";
   import { renderMarkdown } from "$lib/markdown";
 
   const glyphIcons = {
@@ -34,6 +35,7 @@
     $props();
 
   const meta = $derived(PERSONA_META[persona]);
+  const displayName = $derived(tr(meta.name, meta.nameEn));
   const GlyphIcon = $derived(glyphIcons[meta.glyph]);
   const body = $derived(turn.responses?.[persona] ?? "");
   const thinking = $derived(turn.thinking?.[persona] ?? "");
@@ -59,12 +61,14 @@
     <header class="modal-head">
       <div class="persona-name">
         <span class="persona-glyph"><GlyphIcon /></span>
-        {meta.name}
+        {displayName}
       </div>
-      <button class="icon-btn" onclick={onClose}><X /> 關閉</button>
+      <button class="icon-btn" onclick={onClose}
+        ><X /> {tr("關閉", "Close")}</button
+      >
     </header>
     <div class="modal-body">
-      <div class="modal-context">回覆：</div>
+      <div class="modal-context">{tr("回覆：", "Reply:")}</div>
       <div class="turn-user" style="margin-bottom: 22px;">{turn.user}</div>
       <div class="chat-response" style="font-size: 18px; line-height: 1.65;">
         {@html renderMarkdown(body)}
@@ -76,7 +80,9 @@
             onclick={() => (showThinking = !showThinking)}
           >
             {#if showThinking}<ChevronUp />{:else}<ChevronDown />{/if}
-            {showThinking ? "隱藏思考過程" : "查看思考過程"}
+            {showThinking
+              ? tr("隱藏思考過程", "Hide reasoning")
+              : tr("查看思考過程", "View reasoning")}
           </button>
           {#if showThinking}
             <div class="thinking-content">
@@ -94,7 +100,8 @@
           onClose();
         }}
       >
-        <Copy /> 引用到記事本
+        <Copy />
+        {tr("引用到記事本", "Quote to notepad")}
       </button>
       <button
         class="btn btn-primary btn-sm"
@@ -103,7 +110,8 @@
           onClose();
         }}
       >
-        <Reply /> 回覆這則
+        <Reply />
+        {tr("回覆這則", "Reply to this")}
       </button>
     </footer>
   </div>

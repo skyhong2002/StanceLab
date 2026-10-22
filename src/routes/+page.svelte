@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { browser } from "$app/environment";
   import { Key, RefreshCw, Settings, Upload } from "@lucide/svelte";
   import StartScreen from "$lib/components/StartScreen.svelte";
   import ConversationPane from "$lib/components/ConversationPane.svelte";
@@ -6,6 +7,7 @@
   import CompleteScreen from "$lib/components/CompleteScreen.svelte";
   import SettingsDrawer from "$lib/components/SettingsDrawer.svelte";
   import ApiKeyModal from "$lib/components/ApiKeyModal.svelte";
+  import WelcomeModal from "$lib/components/WelcomeModal.svelte";
   import PersonaModal from "$lib/components/PersonaModal.svelte";
   import ImportModal from "$lib/components/ImportModal.svelte";
 
@@ -13,13 +15,15 @@
     PERSONA_META,
     PERSONAS,
     QUESTION_SUGGESTIONS,
+    QUESTION_SUGGESTIONS_EN,
     SCRIPTED_TURNS,
     SCRIPTED_STANDALONE,
     type InteractionMode,
     type PersonaKind,
     type Turn,
   } from "$lib/data/personas";
-  import { settings } from "$lib/stores/settings.svelte";
+  import { canUseLiveApi, settings } from "$lib/stores/settings.svelte";
+  import { tr } from "$lib/i18n";
   import {
     chatStream,
     streamingVisibleText,
@@ -56,6 +60,7 @@
   let settingsOpen = $state(false);
   let settingsFocusApi = $state(false);
   let apiModalOpen = $state(false);
+  let welcomeModalOpen = $state(false);
   let importModalOpen = $state(false);
   let composerEl = $state<HTMLTextAreaElement | null>(null);
 
@@ -87,17 +92,32 @@
       el.releasePointerCapture(e.pointerId);
   }
 
-  // Open the BYOK modal on first run (no key, not in demo mode)
+  // Open the BYOK modal on first run when no provider is available. OpenCode
+  // Go may use the server-side Demo credential without a browser key.
   $effect(() => {
-    if (!settings.apiKey && !settings.demoMode && step === "start") {
+    if (browser) {
+      document.documentElement.lang =
+        settings.language === "en" ? "en" : "zh-Hant";
+    }
+  });
+
+  $effect(() => {
+    if (!canUseLiveApi() && !settings.demoMode && step === "start") {
       apiModalOpen = true;
     }
   });
 
+  $effect(() => {
+    if (browser && step === "start") welcomeModalOpen = true;
+  });
+
+  function closeWelcomeModal() {
+    welcomeModalOpen = false;
+  }
+
   function fallbackQuestion() {
-    return QUESTION_SUGGESTIONS[
-      Math.floor(Math.random() * QUESTION_SUGGESTIONS.length)
-    ];
+    const index = Math.floor(Math.random() * QUESTION_SUGGESTIONS.length);
+    return tr(QUESTION_SUGGESTIONS[index], QUESTION_SUGGESTIONS_EN[index]);
   }
 
   async function generateQuestion() {
@@ -106,7 +126,7 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     try {
-      if (settings.apiKey && !settings.demoMode) {
+      if (canUseLiveApi() && !settings.demoMode) {
         const out = await suggestQuestion(opinion, controller.signal);
         const cleaned = out.trim();
         question =
@@ -143,7 +163,11 @@
       lines.push(`User plans to post this to: ${postingDestination.trim()}`);
     if (feeling.length)
       lines.push(`Feelings the user named: ${feeling.join(", ")}`);
-    return `${base}\n\n${lines.join("\n")}`;
+    const languageInstruction = tr(
+      "請全程以繁體中文回應。",
+      "Respond entirely in English.",
+    );
+    return `${base}\n\n${languageInstruction}\n\n${lines.join("\n")}`;
   }
 
   function buildMessages(
@@ -160,9 +184,12 @@
       if (t.responses) {
         const otherResponses = otherKinds
           .filter((k) => t.responses?.[k])
-          .map((k) => `- ${PERSONA_META[k].name}：${t.responses![k]}`);
+          .map(
+            (k) =>
+              `- ${tr(PERSONA_META[k].name, PERSONA_META[k].nameEn)}: ${t.responses![k]}`,
+          );
         if (otherResponses.length > 0) {
-          userContent += `\n\n其他觀點的回應：\n${otherResponses.join("\n")}`;
+          userContent += `\n\n${tr("其他觀點的回應：", "Responses from the other voices:")}\n${otherResponses.join("\n")}`;
         }
       }
       messages.push({ role: "user", content: userContent });
@@ -187,7 +214,11 @@
       lines.push(`User plans to post this to: ${postingDestination.trim()}`);
     if (feeling.length)
       lines.push(`Feelings the user named: ${feeling.join(", ")}`);
-    const systemContent = `${settings.standalonePrompt}\n\n${lines.join("\n")}`;
+    const languageInstruction = tr(
+      "請全程以繁體中文回應。",
+      "Respond entirely in English.",
+    );
+    const systemContent = `${settings.standalonePrompt}\n\n${languageInstruction}\n\n${lines.join("\n")}`;
     const messages: ChatMessage[] = [
       { role: "system", content: systemContent },
     ];
@@ -318,7 +349,7 @@
       };
       turns = [...turns, newTurn];
 
-      if (!settings.apiKey || settings.demoMode) {
+      if (!canUseLiveApi() || settings.demoMode) {
         setTimeout(() => {
           const scripted =
             SCRIPTED_STANDALONE[
@@ -355,7 +386,7 @@
     };
     turns = [...turns, newTurn];
 
-    if (!settings.apiKey || settings.demoMode) {
+    if (!canUseLiveApi() || settings.demoMode) {
       setTimeout(() => {
         const scripted =
           SCRIPTED_TURNS[Math.min(turnIdx, SCRIPTED_TURNS.length - 1)];
@@ -412,7 +443,7 @@
       };
     });
     isThinking = true;
-    if (!settings.apiKey || settings.demoMode) {
+    if (!canUseLiveApi() || settings.demoMode) {
       setTimeout(() => {
         const scripted =
           SCRIPTED_TURNS[Math.min(idx, SCRIPTED_TURNS.length - 1)];
@@ -457,7 +488,7 @@
       };
     });
     isThinking = true;
-    if (!settings.apiKey || settings.demoMode) {
+    if (!canUseLiveApi() || settings.demoMode) {
       setTimeout(() => {
         const scripted =
           SCRIPTED_STANDALONE[Math.min(idx, SCRIPTED_STANDALONE.length - 1)];
@@ -485,8 +516,11 @@
   function useAsFollowUp(persona: PersonaKind | null, body: string) {
     void body;
     const seed = persona
-      ? `接續${PERSONA_META[persona].name}的觀點：`
-      : "接續對話：";
+      ? tr(
+          `接續${PERSONA_META[persona].name}的觀點：`,
+          `Continue from ${PERSONA_META[persona].nameEn}'s point: `,
+        )
+      : tr("接續對話：", "Continue the conversation: ");
     currentInput = seed;
     setTimeout(() => {
       if (composerEl) {
@@ -498,13 +532,15 @@
 
   function quoteToNotepad(persona: PersonaKind | null, text: string) {
     if (!text) return;
-    const label = persona ? PERSONA_META[persona].name : "LLM 回答";
+    const label = persona
+      ? tr(PERSONA_META[persona].name, PERSONA_META[persona].nameEn)
+      : tr("LLM 回答", "LLM response");
     const lead = notepad && !notepad.endsWith("\n\n") ? "\n\n" : "";
     const quoted = text
       .split("\n")
       .map((l) => `> ${l}`)
       .join("\n");
-    notepad = `${notepad}${lead}— ${label} said:\n${quoted}\n\n`;
+    notepad = `${notepad}${lead}${tr(`— ${label} 說：`, `— ${label} said:`)}\n${quoted}\n\n`;
   }
 
   function exportText() {
@@ -554,6 +590,7 @@
 
   function restart() {
     step = "start";
+    welcomeModalOpen = true;
     opinion = "";
     question = "";
     questionGenerating = false;
@@ -602,13 +639,31 @@
     fullscreen = null;
     expandedPersona = null;
 
-    turns = (Array.isArray(data.turns) ? data.turns : []).map((t: any) => ({
-      user: t.user ?? "",
-      responses: t.responses ?? null,
-      thinking: t.thinking ?? null,
-      standaloneResponse: t.standaloneResponse ?? undefined,
-      standaloneThinking: t.standaloneThinking ?? undefined,
-    }));
+    turns = (Array.isArray(data.turns) ? data.turns : []).map((raw): Turn => {
+      const t =
+        raw && typeof raw === "object" && !Array.isArray(raw)
+          ? (raw as Record<string, unknown>)
+          : {};
+      return {
+        user: typeof t.user === "string" ? t.user : "",
+        responses:
+          t.responses && typeof t.responses === "object"
+            ? (t.responses as Turn["responses"])
+            : null,
+        thinking:
+          t.thinking && typeof t.thinking === "object"
+            ? (t.thinking as Turn["thinking"])
+            : null,
+        standaloneResponse:
+          typeof t.standaloneResponse === "string"
+            ? t.standaloneResponse
+            : undefined,
+        standaloneThinking:
+          typeof t.standaloneThinking === "string"
+            ? t.standaloneThinking
+            : undefined,
+      };
+    });
 
     questionGenerating = false;
 
@@ -656,7 +711,7 @@
   }
 
   const keyStatus = $derived(
-    settings.apiKey ? "ok" : settings.demoMode ? "demo" : "unset",
+    settings.demoMode ? "demo" : canUseLiveApi() ? "ok" : "unset",
   );
 </script>
 
@@ -675,10 +730,12 @@
         else openSettings(true);
       }}
       title={keyStatus === "ok"
-        ? "API key set"
+        ? settings.apiProvider === "opencode-go" && !settings.apiKey
+          ? tr("共享 OpenCode Go 存取權限", "Shared OpenCode Go access")
+          : tr("API 金鑰已設定", "API key set")
         : keyStatus === "demo"
-          ? "Demo mode (no key)"
-          : "Add your API key"}
+          ? tr("Demo 模式（無金鑰）", "Demo mode (no key)")
+          : tr("新增 API 金鑰", "Add your API key")}
     >
       <Key />
       <span class="status-dot"></span>
@@ -686,17 +743,22 @@
     <button
       class="icon-btn"
       onclick={() => (importModalOpen = true)}
-      title="Import session"
+      title={tr("匯入工作階段", "Import session")}
     >
       <Upload />
     </button>
     {#if step === "workspace" || step === "complete"}
-      <button class="icon-btn" onclick={restart} title="Start a new session">
+      <button
+        class="icon-btn"
+        onclick={restart}
+        title={tr("開始新的工作階段", "Start a new session")}
+      >
         <RefreshCw />
       </button>
     {/if}
     <button class="icon-btn" onclick={() => openSettings(false)}>
-      <Settings /> Researcher
+      <Settings />
+      {tr("研究者", "Researcher")}
     </button>
   </div>
 </header>
@@ -708,12 +770,10 @@
     {questionGenerating}
     {confidence}
     {postingDestination}
-    {feeling}
     onOpinion={(v) => (opinion = v)}
     onQuestion={(v) => (question = v)}
     onConfidence={(v) => (confidence = v)}
     onPostingDestination={(v) => (postingDestination = v)}
-    onFeeling={(v) => (feeling = v)}
     onGenerateQuestion={generateQuestion}
     onBegin={beginReflecting}
     onImport={() => (importModalOpen = true)}
@@ -753,7 +813,7 @@
         class="workspace-divider"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize panes"
+        aria-label={tr("調整面板大小", "Resize panes")}
         onpointerdown={onDividerDown}
         onpointermove={onDividerMove}
         onpointerup={onDividerUp}
@@ -804,6 +864,10 @@
 
 {#if apiModalOpen}
   <ApiKeyModal onClose={() => (apiModalOpen = false)} />
+{/if}
+
+{#if welcomeModalOpen}
+  <WelcomeModal onClose={closeWelcomeModal} />
 {/if}
 
 {#if importModalOpen}
