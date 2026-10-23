@@ -186,4 +186,57 @@
       開始反思 <ArrowRight class="btn-arrow" />
     </button>
   </div>
+
+  <section class="about text-sans" aria-labelledby="about-title">
+    <h2 id="about-title">關於 StanceLab</h2>
+    <p>
+      StanceLab
+      協助你在公開發言前，把一個粗糙的反應整理成可以討論的立場。它不替你代寫貼文，而是陪你把想法想清楚。
+    </p>
+    <ul>
+      <li>
+        <strong>提問者</strong>提出聚焦、不帶引導的問題，釐清你的意思與前提。
+      </li>
+      <li><strong>導師</strong>整理你的推理，並建議一個具體的強化方向。</li>
+      <li>
+        <strong>對手</strong>提出反對意見與邊界情況，替你的立場做壓力測試。
+      </li>
+    </ul>
+    <p>
+      有用的回應可以引用到記事本，最後匯出成文字草稿；整段對話也能匯出成
+      JSON，之後再匯入繼續。偏好單線對話時，也可以改用單一 AI 夥伴。
+    </p>
+    <p class="muted">
+      沒有 API 金鑰也能用示範模式體驗完整流程；使用自己的 OpenRouter
+      金鑰時，訊息會直接從你的瀏覽器送到
+      OpenRouter。本站沒有資料庫：金鑰只存在你的瀏覽器，對話與草稿不會上傳到本站。
+    </p>
+  </section>
 </div>
+
+<style>
+  .about {
+    margin-top: 64px;
+    padding-top: 28px;
+    border-top: 1px solid var(--rule-soft);
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .about h2 {
+    margin-bottom: 10px;
+  }
+  .about p {
+    margin: 0 0 12px;
+  }
+  .about ul {
+    margin: 0 0 12px;
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+  .about strong {
+    color: var(--ink);
+    font-weight: 500;
+    margin-right: 0.4em;
+  }
+</style>

@@ -242,6 +242,12 @@ Actions workflow. The workflow selects the static SvelteKit adapter, builds at
 the domain root, and deploys the `build/` directory through GitHub Pages. The
 app has no server-side endpoints, so the static build supports every feature.
 
+Search metadata lives in `src/routes/+page.svelte` (title, description,
+canonical) and `static/sitemap.xml` / `static/robots.txt`. The sitemap lists
+only `https://stancelab.observe.tw/`: sessions, drafts, and API keys exist only
+in the visitor's browser and never get URLs. Unknown paths return GitHub Pages'
+404 status and render a `noindex` error page. See `docs/seo.md`.
+
 ## Project Scripts
 
 | Command           | Description                                       |

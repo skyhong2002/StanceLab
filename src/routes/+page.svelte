@@ -655,7 +655,26 @@
   const keyStatus = $derived(
     settings.apiKey ? "ok" : settings.demoMode ? "demo" : "unset",
   );
+
+  // Public metadata only. Session content (opinion, turns, notepad, API key)
+  // must never be rendered into <head>.
+  const SITE_URL = "https://stancelab.observe.tw/";
+  const SITE_TITLE = "StanceLab｜用三種 AI 角色把初步意見整理成清楚立場";
+  const SITE_DESCRIPTION =
+    "StanceLab 是立場整理工具：寫下初步意見，由提問者、導師與對手三種 AI 角色協助你釐清、組織並挑戰想法，再把重點收進記事本整理成草稿。可用示範模式免金鑰試用，或自帶 OpenRouter API 金鑰。";
 </script>
+
+<svelte:head>
+  <title>{SITE_TITLE}</title>
+  <meta name="description" content={SITE_DESCRIPTION} />
+  <link rel="canonical" href={SITE_URL} />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="StanceLab" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:url" content={SITE_URL} />
+  <meta property="og:title" content={SITE_TITLE} />
+  <meta property="og:description" content={SITE_DESCRIPTION} />
+</svelte:head>
 
 <header class="topbar">
   <button class="brand" onclick={restart}>

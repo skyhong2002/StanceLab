@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only the public introduction page. Sessions, drafts, and API keys live in
+     the visitor's browser and have no URLs. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://stancelab.observe.tw/</loc>
+  </url>
+</urlset>
