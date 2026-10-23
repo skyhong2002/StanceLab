@@ -69,11 +69,25 @@ Production metadata:
 - Description: `StanceLab 是立場整理工具：寫下初步意見，由提問者、導師與對手三種 AI 角色協助你釐清、組織並挑戰想法，再把重點收進記事本整理成草稿。可用示範模式免金鑰試用，或自帶 OpenRouter API 金鑰。`
 - Canonical: `https://stancelab.observe.tw/`
 
+**Google side (Codex, 2026-10-23).**
+
+- Search Console URL-prefix property `https://stancelab.observe.tw/` was
+  created and verified automatically.
+- Sitemap `https://stancelab.observe.tw/sitemap.xml` submitted. GSC shows
+  Last read 10/23, status Success, Discovered pages 1.
+- Live test of `https://stancelab.observe.tw/` with Google Inspection Tool
+  (smartphone) at 17:15:51: Successful, Crawl allowed Yes, Indexing allowed
+  Yes. Google read the self-referencing canonical
+  `https://stancelab.observe.tw/`.
+- Request indexing confirmed: "Indexing requested", "URL added to priority
+  crawl queue".
+- This only queues the page for crawling. It is **not** confirmed indexed yet.
+  Do not submit again or re-request indexing.
+
 **Still open.**
 
-- Codex: submit `https://stancelab.observe.tw/sitemap.xml` in Search Console,
-  run URL Inspection on `/`, and request indexing. Submitting or fetching does
-  not mean the page is indexed.
+- Wait for Google to crawl the page, then check in URL Inspection whether it
+  is indexed. Nothing beyond the queue has been confirmed.
 - The 404 status comes from GitHub Pages. `noindex` is added only after JS
   hydration; the static `404.html` shell has no `<title>` or `noindex`.
 - No `og:image` yet (optional).
