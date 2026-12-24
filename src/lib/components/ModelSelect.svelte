@@ -505,6 +505,7 @@
     line-height: 1.25;
   }
   .model-option-tier {
+    white-space: nowrap;
     font-family: var(--sans);
     font-size: 10px;
     letter-spacing: 0.06em;
