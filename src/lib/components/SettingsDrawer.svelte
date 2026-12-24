@@ -95,6 +95,9 @@
     </div>
     <div class="drawer-body">
       <div class="drawer-section">
+        <p class="muted text-sans" style="font-size: 13px; margin: 0 0 18px;">
+          變更會自動儲存在這個瀏覽器。
+        </p>
         <h3>互動模式</h3>
         <p class="muted text-sans" style="font-size: 13px; margin: 0 0 14px;">
           切換模式會清除目前的對話。
@@ -108,7 +111,7 @@
             }}
             aria-pressed={settings.mode === "personas"}
           >
-            <strong>三種角色</strong>
+            <strong>三種聲音</strong>
             <span>提問者、導師、對手同時回應</span>
           </button>
           <button

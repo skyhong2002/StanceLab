@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Bot, ChevronUp, ChevronDown, FilePlus, Reply } from "@lucide/svelte";
   import { renderMarkdown } from "$lib/markdown";
+  import { EMPTY_REPLY } from "$lib/openrouter";
   import ResponseError from "./ResponseError.svelte";
 
   interface Props {
@@ -70,7 +71,7 @@
         思考中
       </div>
     {:else}
-      <ResponseError error="模型回傳了空白內容" {onRetry} />
+      <ResponseError error={EMPTY_REPLY} {onRetry} />
     {/if}
   </div>
 

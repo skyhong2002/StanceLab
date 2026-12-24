@@ -3,7 +3,7 @@
     Key,
     MessageSquare,
     Pencil,
-    RefreshCw,
+    RotateCcw,
     Settings,
     Upload,
   } from "@lucide/svelte";
@@ -69,7 +69,7 @@
   // narrow screens show one pane at a time
   let activePane = $state<"convo" | "notepad">("convo");
   let draftUnseen = $state(false);
-  let toast = $state<{ text: string; toDraft: boolean } | null>(null);
+  let toast = $state<{ text: string; undo: () => void } | null>(null);
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let confirmation = $state<{
     title: string;
@@ -83,12 +83,13 @@
   let sessionId = 0;
 
   const hasWork = $derived(
-    !!opinion.trim() || !!notepad.trim() || turns.length > 0,
+    [opinion, question, postingDestination, notepad].some((v) => v.trim()) ||
+      turns.length > 0,
   );
 
-  function showToast(text: string, toDraft = false) {
+  function showToast(text: string, undo: () => void) {
     clearTimeout(toastTimer);
-    toast = { text, toDraft };
+    toast = { text, undo };
     toastTimer = setTimeout(() => (toast = null), 4000);
   }
 
@@ -269,6 +270,11 @@
     return messages;
   }
 
+  // Several retries can overlap; stay busy until the last one has settled.
+  function stillStreaming() {
+    return turns.some((t) => !!t.streaming?.length || t.standaloneStreaming);
+  }
+
   async function streamPersona(
     turnIdx: number,
     kind: PersonaKind,
@@ -409,7 +415,7 @@
       try {
         await streamStandalone(turnIdx, userMsg);
       } finally {
-        if (session === sessionId) isThinking = false;
+        if (session === sessionId) isThinking = stillStreaming();
       }
       return;
     }
@@ -451,7 +457,7 @@
         PERSONAS.map((k) => streamPersona(turnIdx, k, userMsg)),
       );
     } finally {
-      if (session === sessionId) isThinking = false;
+      if (session === sessionId) isThinking = stillStreaming();
     }
   }
 
@@ -510,7 +516,7 @@
     try {
       await streamPersona(idx, p, t.user);
     } finally {
-      if (session === sessionId) isThinking = false;
+      if (session === sessionId) isThinking = stillStreaming();
     }
   }
 
@@ -551,7 +557,7 @@
     try {
       await streamStandalone(idx, t.user);
     } finally {
-      if (session === sessionId) isThinking = false;
+      if (session === sessionId) isThinking = stillStreaming();
     }
   }
 
@@ -560,10 +566,12 @@
     const seed = persona
       ? `接續${PERSONA_META[persona].name}的觀點：`
       : "接續對話：";
-    // Keep what the user already typed; only an untouched lead-in is replaced.
-    const typed = currentInput.trim();
-    const isBareSeed = /^接續(.{2,3}的觀點|對話)：$/.test(typed);
-    currentInput = typed && !isBareSeed ? `${typed}\n${seed}` : seed;
+    // Keep what the user already typed; only an unused lead-in is replaced.
+    const typed = currentInput
+      .trim()
+      .replace(/(^|\n)接續(.{2,3}的觀點|對話)：$/, "")
+      .trim();
+    currentInput = typed ? `${typed}\n${seed}` : seed;
     showPane("convo");
     setTimeout(() => {
       if (composerEl) {
@@ -575,6 +583,7 @@
 
   function quoteToNotepad(persona: PersonaKind | null, text: string) {
     if (!text) return;
+    const before = notepad;
     const label = persona ? PERSONA_META[persona].name : "LLM 回答";
     const lead = notepad && !notepad.endsWith("\n\n") ? "\n\n" : "";
     const quoted = text
@@ -582,8 +591,15 @@
       .map((l) => `> ${l}`)
       .join("\n");
     notepad = `${notepad}${lead}— ${label} said:\n${quoted}\n\n`;
-    if (activePane !== "notepad") draftUnseen = true;
-    showToast("已引用到草稿", true);
+    const quotedNotepad = notepad;
+    if (activePane !== "notepad" && matchMedia("(max-width: 920px)").matches)
+      draftUnseen = true;
+    showToast("已引用到草稿", () => {
+      // Never undo over edits made after the quote.
+      if (notepad === quotedNotepad) notepad = before;
+      draftUnseen = false;
+      toast = null;
+    });
   }
 
   function exportText() {
@@ -741,6 +757,10 @@
   const keyStatus = $derived(
     settings.demoMode ? "demo" : settings.apiKey ? "ok" : "unset",
   );
+  function openKey() {
+    if (settings.apiKey) openSettings(true);
+    else apiModalOpen = true;
+  }
   const keyLabel = $derived(
     { ok: "金鑰已設定", demo: "示範模式", unset: "設定金鑰" }[keyStatus],
   );
@@ -774,22 +794,20 @@
 <header class="topbar">
   <button class="brand" onclick={restart} title="回到開始畫面">
     <span class="brand-mark"></span>
-    StanceLab
+    <span class="brand-name">StanceLab</span>
   </button>
 
   <div class="topbar-actions">
     <button
       class="icon-btn key-status"
       data-status={keyStatus}
-      onclick={() => {
-        if (keyStatus === "unset") apiModalOpen = true;
-        else openSettings(true);
-      }}
+      onclick={openKey}
       aria-label={keyLabel}
       title={keyLabel}
     >
       <Key />
       <span class="topbar-label">{keyLabel}</span>
+      <span class="topbar-short">{keyStatus === "demo" ? "示範" : "金鑰"}</span>
       <span class="status-dot"></span>
     </button>
     <button
@@ -798,7 +816,7 @@
       aria-label="匯入對話"
       title="匯入先前匯出的對話"
     >
-      <Upload /> <span class="topbar-label">匯入</span>
+      <Upload /> <span>匯入</span>
     </button>
     {#if step === "workspace" || step === "complete"}
       <button
@@ -807,7 +825,8 @@
         aria-label="重新開始"
         title="重新開始"
       >
-        <RefreshCw /> <span class="topbar-label">重新開始</span>
+        <RotateCcw /> <span class="topbar-label">重新開始</span>
+        <span class="topbar-short">重來</span>
       </button>
     {/if}
     <button
@@ -817,6 +836,7 @@
       title="研究者設定"
     >
       <Settings /> <span class="topbar-label">研究者設定</span>
+      <span class="topbar-short">設定</span>
     </button>
   </div>
 </header>
@@ -825,11 +845,13 @@
   {#if toast}
     <div class="toast">
       <span>{toast.text}</span>
-      {#if toast.toDraft}
-        <button class="toast-action" onclick={() => showPane("notepad")}>
-          查看草稿
-        </button>
-      {/if}
+      <button class="toast-action" onclick={toast.undo}>復原</button>
+      <button
+        class="toast-action toast-draft"
+        onclick={() => showPane("notepad")}
+      >
+        查看草稿
+      </button>
     </div>
   {/if}
 </div>
@@ -855,7 +877,7 @@
       aria-pressed={activePane === "convo"}
       onclick={() => showPane("convo")}
     >
-      <MessageSquare /> 對話{turns.length ? ` · ${turns.length} 則` : ""}
+      <MessageSquare /> 對話
     </button>
     <button
       aria-pressed={activePane === "notepad"}
@@ -877,6 +899,8 @@
   >
     <ConversationPane
       mode={settings.mode}
+      scripted={!settings.apiKey || settings.demoMode}
+      onSetKey={openKey}
       {question}
       onQuestion={(v) => (question = v)}
       {turns}
@@ -975,6 +999,7 @@
     title={confirmation.title}
     body={confirmation.body}
     confirmLabel={confirmation.confirmLabel}
+    onExport={turns.length ? exportSession : undefined}
     onCancel={() => (confirmation = null)}
     onConfirm={() => {
       const { run } = confirmation!;

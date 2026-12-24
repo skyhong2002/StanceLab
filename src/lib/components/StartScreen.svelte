@@ -34,7 +34,8 @@
   let textareaEl: HTMLTextAreaElement = $state()!;
 
   $effect(() => {
-    textareaEl?.focus({ preventScroll: true });
+    if (!document.querySelector('[aria-modal="true"]'))
+      textareaEl?.focus({ preventScroll: true });
   });
 
   const ready = $derived(opinion.trim().length > 0);
@@ -51,7 +52,7 @@
   <div style="margin-bottom: 28px;">
     <div class="field-head">
       <h2><label for="destination">你打算發到哪裡？</label></h2>
-      <span class="muted text-sans" style="font-size: 12px;">選填</span>
+      <span class="muted text-sans" style="font-size: 13px;">選填</span>
     </div>
     <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
       你計畫把這篇內容發到哪個平台？
@@ -60,7 +61,7 @@
       id="destination"
       type="text"
       class="field"
-      placeholder="例如：你的部落格、朋友們的 Facebook Group、或你的 Discord 伺服器"
+      placeholder="例如：部落格、Facebook 社團、Discord 伺服器"
       value={postingDestination}
       oninput={(e) => onPostingDestination(e.currentTarget.value)}
     />
@@ -69,7 +70,7 @@
   <div style="margin-bottom: 28px;">
     <div class="field-head">
       <h2><label for="opinion">你的意見</label></h2>
-      <span class="muted text-sans" style="font-size: 12px;">必填</span>
+      <span class="muted text-sans" style="font-size: 13px;">必填</span>
     </div>
     <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
       一句話或一段話都行，歡迎自相矛盾，把最真實的想法記錄下來就行。
@@ -84,7 +85,7 @@
       oninput={(e) => onOpinion(e.currentTarget.value)}
     ></textarea>
     <div class="field-row">
-      <span class="muted text-sans" style="font-size: 12px;">
+      <span class="muted text-sans" style="font-size: 13px;">
         用你對朋友說話的方式寫下來。
       </span>
       <span class="field-counter">{opinion.length} 字</span>
@@ -94,7 +95,7 @@
   <div style="margin-bottom: 24px;">
     <div class="field-head">
       <h2><label for="confidence">對於這個意見你感到多肯定？</label></h2>
-      <span class="muted text-sans" style="font-size: 12px;">
+      <span class="muted text-sans" style="font-size: 13px;">
         我們會在最後再確認一次
       </span>
     </div>
@@ -122,7 +123,7 @@
   <div style="margin-bottom: 28px;">
     <div class="field-head">
       <h2><label for="question">你想討論的問題是什麼？</label></h2>
-      <span class="muted text-sans" style="font-size: 12px;">
+      <span class="muted text-sans" style="font-size: 13px;">
         選填 · 若你略過，我們會幫你建議一個
       </span>
     </div>
@@ -156,9 +157,9 @@
         {/if}
       </button>
     </div>
-    <div class="muted text-sans" style="font-size: 12px; margin-top: 8px;">
+    <div class="muted text-sans" style="font-size: 13px; margin-top: 8px;">
       {questionSet
-        ? "這會放在對話上方，作為你的定錨。"
+        ? "這個問題會固定顯示在對話上方。"
         : "想留白嗎？沒問題——你開始時我們會幫你產生一個。"}
     </div>
   </div>

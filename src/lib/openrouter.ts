@@ -23,8 +23,11 @@ export function describeError(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
+export const EMPTY_REPLY = "模型回傳了空白內容";
+
 /** Plain-language cause and next step for a `describeError` string. */
 export function explainError(error: string): string {
+  if (error === EMPTY_REPLY) return "模型沒有給出內容，請重試或換一個模型。";
   const status = Number(error.match(/^(\d{3}):/)?.[1] ?? 0);
   if (status === 401) return "API 金鑰無效或已過期，請到設定檢查金鑰。";
   if (status === 402) return "OpenRouter 額度不足，請儲值或換一個模型。";

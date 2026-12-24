@@ -561,4 +561,20 @@
     font-style: italic;
     text-align: center;
   }
+
+  @media (max-width: 640px) {
+    .model-option {
+      flex-wrap: wrap;
+      gap: 6px;
+      position: relative;
+    }
+    .model-option-body {
+      flex-basis: 100%;
+    }
+    .model-option-check {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+    }
+  }
 </style>

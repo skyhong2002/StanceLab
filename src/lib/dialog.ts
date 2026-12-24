@@ -15,7 +15,7 @@ export function modal(onClose: () => void) {
     node.focus({ preventScroll: true });
 
     function onKeydown(e: KeyboardEvent) {
-      if (stack.at(-1) !== node || e.defaultPrevented) return;
+      if (stack.at(-1) !== node || e.defaultPrevented || e.isComposing) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();

@@ -30,6 +30,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    if (e.isComposing) return;
     if (e.key === "Enter") {
       e.preventDefault();
       commit();

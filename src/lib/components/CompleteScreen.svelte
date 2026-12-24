@@ -51,10 +51,7 @@
   </p>
 
   <div class="paper-soft" style="margin-bottom: 24px;">
-    <div
-      class="muted text-sans"
-      style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;"
-    >
+    <div class="muted text-sans" style="font-size: 13px; margin-bottom: 8px;">
       你的草稿
     </div>
     <div
@@ -65,11 +62,11 @@
   </div>
 
   <div class="row" style="gap: 10px;">
-    <button class="btn btn-ghost btn-sm" onclick={handleCopy}>
+    <button class="btn btn-primary btn-sm" onclick={handleCopy}>
       {#if copied}
         <Check /> 已複製
       {:else}
-        <Copy /> 複製
+        <Copy /> 複製草稿
       {/if}
     </button>
     <button class="btn btn-ghost btn-sm" onclick={onExport}>
@@ -79,12 +76,12 @@
       <Download /> 匯出對話 JSON
     </button>
   </div>
-  <p class="muted text-sans export-note" role="status">
+  <p class="text-sans export-note" role="status">
     {copyFailed
       ? "瀏覽器不允許複製，請改用「儲存為文字檔」。"
       : copied
         ? "草稿已複製到剪貼簿。"
-        : "內容只存在這個頁面，離開前記得複製或匯出。"}
+        : "內容只存在這個頁面，離開前記得複製或匯出。JSON 會包含完整對話，以及你前後兩次填的確定程度。"}
   </p>
 
   <div class="paper-soft" style="margin-bottom: 24px;">
@@ -124,9 +121,9 @@
 
   <div class="row-between" style="margin-top: 16px;">
     <button class="btn btn-ghost" onclick={onBack}>
-      <ArrowLeft class="btn-arrow" /> 回到我的記事本
+      <ArrowLeft class="btn-arrow" /> 回到草稿
     </button>
-    <button class="btn btn-primary" onclick={onRestart}>
+    <button class="btn btn-ghost" onclick={onRestart}>
       <RefreshCw /> 開始新的對話
     </button>
   </div>
@@ -135,6 +132,7 @@
 <style>
   .export-note {
     margin: 10px 0 32px;
-    font-size: 13px;
+    font-size: 14px;
+    color: var(--ink-2);
   }
 </style>

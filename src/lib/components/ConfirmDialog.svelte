@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Check, Download } from "@lucide/svelte";
   import { modal } from "$lib/dialog";
 
   interface Props {
@@ -7,8 +8,11 @@
     confirmLabel: string;
     onConfirm: () => void;
     onCancel: () => void;
+    onExport?: () => void;
   }
-  let { title, body, confirmLabel, onConfirm, onCancel }: Props = $props();
+  let { title, body, confirmLabel, onConfirm, onCancel, onExport }: Props =
+    $props();
+  let exported = $state(false);
 </script>
 
 <div
@@ -29,9 +33,20 @@
   >
     <h2 id="confirm-title">{title}</h2>
     <p id="confirm-body">{body}</p>
+    {#if onExport}
+      <button
+        class="btn btn-ghost btn-sm confirm-export"
+        onclick={() => {
+          onExport();
+          exported = true;
+        }}
+      >
+        {#if exported}<Check /> 已匯出 JSON{:else}<Download /> 先匯出對話 JSON{/if}
+      </button>
+    {/if}
     <div class="confirm-actions">
       <button class="btn btn-ghost btn-sm" onclick={onCancel}>取消</button>
-      <button class="btn btn-primary btn-sm" onclick={onConfirm}>
+      <button class="btn btn-danger btn-sm" onclick={onConfirm}>
         {confirmLabel}
       </button>
     </div>
@@ -57,6 +72,13 @@
     font-size: 14px;
     line-height: 1.65;
     color: var(--ink-2);
+  }
+  .confirm-export {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .confirm-actions > .btn {
+    flex: 1;
   }
   .confirm-actions {
     display: flex;

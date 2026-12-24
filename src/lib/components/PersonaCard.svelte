@@ -11,6 +11,7 @@
   } from "@lucide/svelte";
   import { PERSONA_META, type PersonaKind } from "$lib/data/personas";
   import { renderMarkdown } from "$lib/markdown";
+  import { EMPTY_REPLY } from "$lib/openrouter";
   import ResponseError from "./ResponseError.svelte";
 
   const glyphIcons = {
@@ -116,7 +117,7 @@
           思考中
         </div>
       {:else}
-        <ResponseError error="模型回傳了空白內容" {onRetry} />
+        <ResponseError error={EMPTY_REPLY} {onRetry} />
       {/if}
     </div>
     {#if answered && body}

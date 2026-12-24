@@ -1,6 +1,6 @@
 <script lang="ts">
   import { RefreshCw } from "@lucide/svelte";
-  import { explainError } from "$lib/openrouter";
+  import { EMPTY_REPLY, explainError } from "$lib/openrouter";
 
   interface Props {
     error: string;
@@ -12,7 +12,12 @@
 <div class="response-error" role="alert">
   <strong>這次沒有收到回應</strong>
   <p>{explainError(error)}</p>
-  <p class="response-error-detail">{error}</p>
+  {#if error !== EMPTY_REPLY}
+    <details>
+      <summary>技術細節</summary>
+      {error}
+    </details>
+  {/if}
   <button class="card-action retry" onclick={onRetry}><RefreshCw /> 重試</button
   >
 </div>
@@ -33,13 +38,18 @@
     font-size: 14px;
   }
   .retry {
+    margin-top: 8px;
     padding-inline: 12px;
     border-color: var(--accent-rule);
   }
-  .response-error .response-error-detail {
-    margin: 4px 0 10px;
-    font-size: 12px;
+  details {
+    font-size: 13px;
     color: var(--ink-3);
     overflow-wrap: anywhere;
+  }
+  summary {
+    width: fit-content;
+    padding: 4px 0;
+    cursor: pointer;
   }
 </style>

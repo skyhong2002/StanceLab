@@ -5,6 +5,7 @@
     Minimize2,
     Sparkles,
     ArrowRight,
+    RefreshCw,
   } from "@lucide/svelte";
   import PersonaCard from "./PersonaCard.svelte";
   import StandaloneMessage from "./StandaloneMessage.svelte";
@@ -18,6 +19,8 @@
 
   interface Props {
     mode: InteractionMode;
+    scripted: boolean;
+    onSetKey: () => void;
     question: string;
     onQuestion: (v: string) => void;
     turns: Turn[];
@@ -38,6 +41,8 @@
 
   let {
     mode,
+    scripted,
+    onSetKey,
     question,
     onQuestion,
     turns,
@@ -86,9 +91,14 @@
       ".turn-block:last-of-type",
     );
     if (!bodyEl || !block || !following) return;
+    // In a short pane the reply matters more than re-reading your own words.
+    const target =
+      bodyEl.clientHeight < 560
+        ? (block.querySelector(".persona-grid, .standalone-grid") ?? block)
+        : block;
     const top =
       bodyEl.scrollTop +
-      block.getBoundingClientRect().top -
+      target.getBoundingClientRect().top -
       bodyEl.getBoundingClientRect().top -
       18;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -96,11 +106,20 @@
   });
 
   // Grow the composer with its content, up to the CSS max-height.
-  $effect(() => {
-    void currentInput;
-    if (!composerEl) return;
+  function fitComposer() {
+    if (!composerEl?.clientWidth) return; // hidden: nothing to measure
     composerEl.style.height = "auto";
     composerEl.style.height = `${composerEl.scrollHeight}px`;
+  }
+  $effect(() => {
+    void currentInput;
+    fitComposer();
+  });
+  $effect(() => {
+    if (!bodyEl) return;
+    const observer = new ResizeObserver(fitComposer);
+    observer.observe(bodyEl);
+    return () => observer.disconnect();
   });
 
   function isCollapsed(i: number, p: PersonaKind) {
@@ -154,9 +173,17 @@
 
   <QuestionBanner {question} {onQuestion} />
 
+  {#if scripted}
+    <p class="demo-note">
+      <span>示範模式：回應是預先寫好的範例，不是針對你的內容。</span>
+      <button class="link-button" onclick={onSetKey}>設定金鑰</button>
+    </p>
+  {/if}
+
   <div
     class="pane-body"
     bind:this={bodyEl}
+    onpointerdown={() => (following = false)}
     onwheel={() => (following = false)}
     ontouchmove={() => (following = false)}
     onkeydown={() => (following = false)}
@@ -185,12 +212,26 @@
           <span class="turn-user-label">你寫的</span>{turn.user}
         </div>
         {#if mode === "personas"}
+          {@const failed = PERSONAS.filter((p) => turn.errors?.[p])}
+          {#if failed.length > 1}
+            <button
+              class="btn btn-ghost btn-sm retry-all"
+              onclick={() => failed.forEach((p) => onRetry(idx, p))}
+            >
+              <RefreshCw />
+              {failed.length} 則回應失敗，全部重試
+            </button>
+          {/if}
           <div class="persona-grid">
             {#each PERSONAS as p (p)}
               {@const body = turn.responses?.[p] ?? null}
               {@const thinking = turn.thinking?.[p] ?? null}
               {@const err = turn.errors?.[p]}
-              {@const loading = !turn.responses && !err}
+              {@const loading =
+                !turn.responses &&
+                !err &&
+                isThinking &&
+                idx === turns.length - 1}
               {@const streaming =
                 !loading && !err && !!turn.streaming?.includes(p)}
               <PersonaCard
@@ -221,7 +262,10 @@
             <StandaloneMessage
               body={turn.standaloneResponse ?? null}
               thinking={turn.standaloneThinking ?? null}
-              isLoading={!turn.standaloneResponse && !turn.standaloneError}
+              isLoading={!turn.standaloneResponse &&
+                !turn.standaloneError &&
+                isThinking &&
+                idx === turns.length - 1}
               isStreaming={!!turn.standaloneStreaming}
               error={turn.standaloneError}
               onSendToNotepad={() =>

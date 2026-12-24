@@ -30,6 +30,7 @@
 
   let parsed: SessionData | null = $state(null);
   let error = $state("");
+  let fileName = $state("");
   let dragging = $state(false);
 
   function validate(data: unknown): {
@@ -38,20 +39,23 @@
     err?: string;
   } {
     if (!data || typeof data !== "object") {
-      return { valid: false, err: "這個檔案不是 StanceLab 匯出的對話。" };
+      return {
+        valid: false,
+        err: "這不是 StanceLab 匯出的對話檔。請選擇用「匯出對話 JSON」存下的檔案。",
+      };
     }
     const d = data as SessionData;
     if (d.mode !== "personas" && d.mode !== "standalone") {
       return {
         valid: false,
-        err: "檔案缺少有效的互動模式（mode），可能不是 StanceLab 匯出的對話。",
+        err: "這不是 StanceLab 匯出的對話檔。請選擇用「匯出對話 JSON」存下的檔案。",
       };
     }
     if (typeof d.opinion !== "string" || !d.opinion.trim()) {
-      return { valid: false, err: "檔案裡沒有意見內容（opinion）。" };
+      return { valid: false, err: "這個對話檔沒有意見內容，無法匯入。" };
     }
     if (!Array.isArray(d.turns) || d.turns.length === 0) {
-      return { valid: false, err: "檔案裡沒有任何對話（turns），無法繼續。" };
+      return { valid: false, err: "這個對話檔還沒有任何往返，無法匯入。" };
     }
     return { valid: true, data: d };
   }
@@ -59,6 +63,7 @@
   function handleFile(file: File) {
     error = "";
     parsed = null;
+    fileName = file.name;
     if (!file.name.endsWith(".json")) {
       error = "請選擇 .json 檔案。";
       return;
@@ -110,7 +115,7 @@
 
   const modeLabel = $derived.by(() => {
     const m = parsed?.mode;
-    if (m === "personas") return "三種角色";
+    if (m === "personas") return "三種聲音";
     if (m === "standalone") return "單一 LLM";
     return "";
   });
@@ -184,11 +189,13 @@
           <Upload />
           <div>
             <strong>選擇 JSON 檔案</strong>
-            <span>或拖曳到這裡</span>
+            <span class="drag-hint">或拖曳到這裡</span>
           </div>
         </label>
         {#if error}
-          <p class="api-error" role="alert">{error}</p>
+          <p class="api-error" role="alert">
+            <strong>{fileName}</strong><br />{error}
+          </p>
         {/if}
       {:else}
         <div class="import-preview">
@@ -269,6 +276,11 @@
 </div>
 
 <style>
+  @media (pointer: coarse) {
+    .drop-zone .drag-hint {
+      display: none;
+    }
+  }
   .drop-zone {
     display: flex;
     flex-direction: column;
