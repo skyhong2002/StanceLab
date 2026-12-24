@@ -2336,7 +2336,7 @@ input[type="checkbox"] {
   width: 16px;
   height: 16px;
 }
-input[aria-invalid="true"] {
+input.field[aria-invalid="true"] {
   border-color: var(--danger);
 }
 .retry-all {

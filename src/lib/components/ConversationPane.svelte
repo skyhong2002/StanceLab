@@ -175,7 +175,7 @@
 
   {#if scripted}
     <p class="demo-note">
-      <span>示範模式：回應是預先寫好的範例，不是針對你的內容。</span>
+      <span>示範模式：回應是預先寫好的範例</span>
       <button class="link-button" onclick={onSetKey}>設定金鑰</button>
     </p>
   {/if}
