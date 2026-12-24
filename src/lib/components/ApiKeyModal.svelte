@@ -68,9 +68,13 @@
       <div class="api-modal-title">
         <span class="api-modal-icon"><Key /></span>
         <div>
-          <div class="pane-title-main" id="api-modal-title">選擇使用方式</div>
+          <div class="pane-title-main" id="api-modal-title">
+            {ownKey ? "設定 API 金鑰" : "選擇使用方式"}
+          </div>
           <div class="pane-title-sub">
-            寫下意見，和三種 AI 聲音談一談，再整理成草稿。
+            {ownKey
+              ? "金鑰用來取得 AI 的即時回應。"
+              : "寫下意見，和 AI 談一談，再整理成草稿。"}
           </div>
         </div>
       </div>
@@ -206,7 +210,7 @@
     box-shadow: var(--shadow-card);
     max-width: 520px;
     width: 100%;
-    max-height: calc(100dvh - 32px);
+    max-height: calc(100dvh - 80px);
     display: flex;
     flex-direction: column;
     overflow: hidden;

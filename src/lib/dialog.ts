@@ -1,5 +1,10 @@
 const stack: HTMLElement[] = [];
 
+/** True while an IME owns the key; Safari only reveals it as keyCode 229. */
+export function isImeKey(e: KeyboardEvent) {
+  return e.isComposing || e.keyCode === 229;
+}
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -15,7 +20,7 @@ export function modal(onClose: () => void) {
     node.focus({ preventScroll: true });
 
     function onKeydown(e: KeyboardEvent) {
-      if (stack.at(-1) !== node || e.defaultPrevented || e.isComposing) return;
+      if (stack.at(-1) !== node || e.defaultPrevented || isImeKey(e)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();

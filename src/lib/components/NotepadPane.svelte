@@ -8,6 +8,7 @@
     onToggleFullscreen: () => void;
     onComplete: () => void;
     postingDestination?: string;
+    talked: boolean;
   }
 
   let {
@@ -17,6 +18,7 @@
     onToggleFullscreen,
     onComplete,
     postingDestination = "",
+    talked,
   }: Props = $props();
   const ready = $derived(notepad.trim().length > 0);
 </script>
@@ -59,7 +61,7 @@
   <footer class="notepad-foot">
     <span class="muted text-sans notepad-count">{notepad.length} 字</span>
     <button
-      class="btn btn-primary btn-sm"
+      class={["btn btn-sm", talked ? "btn-primary" : "btn-ghost"]}
       onclick={onComplete}
       disabled={!ready}
       title={ready ? "標記為完成並繼續" : "請先寫點東西"}

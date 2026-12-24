@@ -253,7 +253,7 @@
     <footer class="api-modal-foot">
       {#if parsed}
         <button
-          class="link-button"
+          class="btn btn-ghost btn-sm"
           onclick={() => {
             parsed = null;
             error = "";
@@ -269,7 +269,7 @@
           <ArrowRight class="btn-arrow" />
         </button>
       {:else}
-        <button class="link-button" onclick={onClose}>取消</button>
+        <button class="btn btn-ghost btn-sm" onclick={onClose}>取消</button>
       {/if}
     </footer>
   </div>

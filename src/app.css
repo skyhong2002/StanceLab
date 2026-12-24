@@ -7,6 +7,7 @@
   --ink-2: oklch(0.42 0.014 72);
   --ink-3: oklch(0.47 0.014 75);
   --placeholder: oklch(0.54 0.012 75);
+  --field-rule: oklch(0.64 0.03 70);
   --danger: oklch(0.48 0.14 25);
   --focus: oklch(0.5 0.09 60);
   --topbar-h: 64px;
@@ -165,7 +166,7 @@ textarea {
   background: var(--paper);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  background: oklch(0.972 0.012 78 / 0.97);
+  background: var(--paper);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -407,7 +408,7 @@ textarea.field,
 input.field {
   width: 100%;
   background: var(--paper);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-rule);
   border-radius: var(--r);
   padding: 16px 18px;
   font-family: var(--serif);
@@ -421,7 +422,7 @@ input.field {
 textarea.field:focus,
 input.field:focus {
   outline: none;
-  border-color: oklch(0.7 0.04 60);
+  border-color: var(--focus);
   background: var(--paper-2);
 }
 textarea.field::placeholder,
@@ -987,8 +988,8 @@ input.field::placeholder {
   margin-top: 16px;
 }
 .composer-inner {
-  background: var(--paper-2);
-  border: 1px solid var(--rule);
+  background: var(--paper);
+  border: 1px solid var(--field-rule);
   border-radius: var(--r-lg);
   padding: 14px 16px 12px;
   box-shadow: var(--shadow-soft);
@@ -1418,7 +1419,7 @@ input.field::placeholder {
 .prompt-edit {
   width: 100%;
   background: var(--paper-2);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-rule);
   border-radius: var(--r-sm);
   padding: 12px 14px;
   font-family: var(--mono);
@@ -2235,7 +2236,7 @@ body.softer {
   box-shadow: 0 30px 80px -30px oklch(0.2 0.02 70 / 0.5);
   max-width: 760px;
   width: 100%;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 80px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2446,6 +2447,25 @@ input.field[aria-invalid="true"] {
 .pane-title-sub {
   font-size: 13px;
 }
+.persona-card,
+.standalone-card {
+  background: var(--paper);
+  border-color: var(--rule);
+}
+.turn-user {
+  padding-top: 20px;
+}
+.drawer-section h3 {
+  font-weight: 600;
+  color: var(--ink);
+}
+.drawer-section {
+  margin-bottom: 34px;
+}
+[aria-modal] .pane-title-main {
+  font-size: 18px;
+  font-weight: 600;
+}
 .drawer-section h3,
 .api-label,
 .thinking-content,
@@ -2514,7 +2534,7 @@ input.field[aria-invalid="true"] {
 @media (max-width: 920px) {
   .toast-region {
     top: auto;
-    bottom: 172px;
+    bottom: 120px;
   }
   .toast-draft {
     display: inline;
@@ -2551,7 +2571,31 @@ input.field[aria-invalid="true"] {
     right: 8px;
   }
   .demo-note {
-    padding-inline: 16px;
+    padding: 0 16px;
+  }
+  .modal-backdrop .api-modal,
+  .modal-backdrop .modal-card {
+    max-height: calc(100dvh - 32px);
+  }
+  .end-actions .btn {
+    flex: 1;
+  }
+  /* An untouched composer folds to one row, leaving room for the replies. */
+  .composer-inner.idle:not(:focus-within) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .composer-inner.idle:not(:focus-within) .composer-row {
+    border: 0;
+    padding: 0;
+  }
+  .composer-inner.idle:not(:focus-within) .composer-hint {
+    display: none;
+  }
+  input.field,
+  textarea.field {
+    font-size: 16px;
   }
   .page {
     padding: 32px 20px 64px;
@@ -2611,8 +2655,7 @@ input.field[aria-invalid="true"] {
   .link-button,
   .toast-action,
   .persona-name-btn,
-  .anchor-question .anchor-text,
-  .demo-toggle {
+  .anchor-question .anchor-text {
     min-height: 44px;
   }
   .brand {

@@ -285,7 +285,9 @@
   </div>
 
   <div class="composer">
-    <div class="composer-inner">
+    <div
+      class={["composer-inner", { idle: turns.length > 0 && !currentInput }]}
+    >
       <textarea
         aria-label="你的訊息"
         placeholder={turns.length === 0
@@ -304,7 +306,7 @@
           <span class="composer-keys">
             <span class="kbd">{modKey}</span> <span class="kbd">↵</span> 送出
           </span>
-          {#if mode === "personas"}<span>三種聲音會一起回應</span>{/if}
+          {#if mode === "personas"}<span>三種聲音都會看到並回應</span>{/if}
         </span>
         <button
           class="btn btn-primary btn-sm"

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Pencil } from "@lucide/svelte";
+  import { isImeKey } from "$lib/dialog";
 
   interface Props {
     question: string;
@@ -30,7 +31,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (e.isComposing) return;
+    if (isImeKey(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       commit();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import {
     Key,
     MessageSquare,
@@ -80,7 +81,7 @@
 
   // Bumped whenever the session is replaced, so replies still in flight for the
   // old session can never be written into the new one.
-  let sessionId = 0;
+  let sessionId = $state(0);
 
   const hasWork = $derived(
     [opinion, question, postingDestination, notepad].some((v) => v.trim()) ||
@@ -151,7 +152,12 @@
 
   // Open the BYOK modal on first run (no key, not in demo mode)
   $effect(() => {
-    if (!settings.apiKey && !settings.demoMode && step === "start") {
+    if (
+      !settings.apiKey &&
+      !settings.demoMode &&
+      step === "start" &&
+      !settingsOpen
+    ) {
       apiModalOpen = true;
     }
   });
@@ -388,6 +394,7 @@
         user: userMsg,
         responses: null,
         thinking: {},
+        standaloneStreaming: true,
       };
       turns = [...turns, newTurn];
 
@@ -404,10 +411,11 @@
                   ...t,
                   standaloneResponse: scripted.response,
                   standaloneThinking: scripted.thinking,
+                  standaloneStreaming: false,
                 }
               : t,
           );
-          isThinking = false;
+          isThinking = stillStreaming();
         }, 1400);
         return;
       }
@@ -447,7 +455,7 @@
         turns = turns.map((t, i) =>
           i === turnIdx ? { ...t, responses, thinking, streaming: [] } : t,
         );
-        isThinking = false;
+        isThinking = stillStreaming();
       }, 1400);
       return;
     }
@@ -509,7 +517,7 @@
             streaming,
           };
         });
-        isThinking = false;
+        isThinking = stillStreaming();
       }, 800);
       return;
     }
@@ -550,7 +558,7 @@
               }
             : tt,
         );
-        isThinking = false;
+        isThinking = stillStreaming();
       }, 800);
       return;
     }
@@ -584,6 +592,7 @@
   function quoteToNotepad(persona: PersonaKind | null, text: string) {
     if (!text) return;
     const before = notepad;
+    const unseenBefore = draftUnseen;
     const label = persona ? PERSONA_META[persona].name : "LLM 回答";
     const lead = notepad && !notepad.endsWith("\n\n") ? "\n\n" : "";
     const quoted = text
@@ -597,8 +606,12 @@
     showToast("已引用到草稿", () => {
       // Never undo over edits made after the quote.
       if (notepad === quotedNotepad) notepad = before;
-      draftUnseen = false;
+      draftUnseen = unseenBefore;
       toast = null;
+    });
+    void tick().then(() => {
+      const area = document.querySelector(".notepad-area");
+      area?.scrollTo(0, area.scrollHeight);
     });
   }
 
@@ -897,28 +910,30 @@
     style="--split: {splitPct}%"
     bind:this={workspaceEl}
   >
-    <ConversationPane
-      mode={settings.mode}
-      scripted={!settings.apiKey || settings.demoMode}
-      onSetKey={openKey}
-      {question}
-      onQuestion={(v) => (question = v)}
-      {turns}
-      {currentInput}
-      onCurrentInput={(v) => (currentInput = v)}
-      onSend={send}
-      {isThinking}
-      onUseAsFollowUp={useAsFollowUp}
-      onQuoteToNotepad={quoteToNotepad}
-      onRetry={retryPersona}
-      onRetryStandalone={retryStandalone}
-      {expandedPersona}
-      onExpandPersona={(v) => (expandedPersona = v)}
-      isFullscreen={fullscreen === "convo"}
-      onToggleFullscreen={() =>
-        (fullscreen = fullscreen === "convo" ? null : "convo")}
-      composerRef={(el) => (composerEl = el)}
-    />
+    {#key sessionId}
+      <ConversationPane
+        mode={settings.mode}
+        scripted={!settings.apiKey || settings.demoMode}
+        onSetKey={openKey}
+        {question}
+        onQuestion={(v) => (question = v)}
+        {turns}
+        {currentInput}
+        onCurrentInput={(v) => (currentInput = v)}
+        onSend={send}
+        {isThinking}
+        onUseAsFollowUp={useAsFollowUp}
+        onQuoteToNotepad={quoteToNotepad}
+        onRetry={retryPersona}
+        onRetryStandalone={retryStandalone}
+        {expandedPersona}
+        onExpandPersona={(v) => (expandedPersona = v)}
+        isFullscreen={fullscreen === "convo"}
+        onToggleFullscreen={() =>
+          (fullscreen = fullscreen === "convo" ? null : "convo")}
+        composerRef={(el) => (composerEl = el)}
+      />
+    {/key}
     {#if !fullscreen}
       <div
         class="workspace-divider"
@@ -938,7 +953,13 @@
     {/if}
     <NotepadPane
       {notepad}
-      onNotepad={(v) => (notepad = v)}
+      onNotepad={(v) => {
+        notepad = v;
+        toast = null; // the quote can no longer be undone cleanly
+      }}
+      talked={turns.some(
+        (t) => t.standaloneResponse || PERSONAS.some((p) => t.responses?.[p]),
+      )}
       isFullscreen={fullscreen === "notepad"}
       onToggleFullscreen={() =>
         (fullscreen = fullscreen === "notepad" ? null : "notepad")}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Check } from "@lucide/svelte";
+  import { isImeKey } from "$lib/dialog";
   import {
     DEFAULT_MODEL_BY_PROVIDER,
     PROVIDER_LABEL,
@@ -100,6 +101,7 @@
   }
 
   function onMenuKey(e: KeyboardEvent) {
+    if (isImeKey(e)) return;
     const total = filtered.length + 1; // +1 for custom row
     if (e.key === "Escape") {
       e.preventDefault();
@@ -306,7 +308,7 @@
     align-items: center;
     gap: 12px;
     background: var(--paper);
-    border: 1px solid var(--rule);
+    border: 1px solid var(--field-rule);
     border-radius: var(--r);
     padding: 12px 14px;
     color: var(--ink);
@@ -490,6 +492,12 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
+  }
+  @media (min-width: 641px) {
+    .model-option .model-badge {
+      min-width: 92px;
+      text-align: center;
+    }
   }
   .model-option-row {
     display: flex;

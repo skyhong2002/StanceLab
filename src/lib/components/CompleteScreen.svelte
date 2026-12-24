@@ -61,7 +61,7 @@
     </div>
   </div>
 
-  <div class="row" style="gap: 10px;">
+  <div class="row export-actions">
     <button class="btn btn-primary btn-sm" onclick={handleCopy}>
       {#if copied}
         <Check /> 已複製
@@ -119,7 +119,7 @@
     {/if}
   </div>
 
-  <div class="row-between" style="margin-top: 16px;">
+  <div class="row-between end-actions" style="margin-top: 16px;">
     <button class="btn btn-ghost" onclick={onBack}>
       <ArrowLeft class="btn-arrow" /> 回到草稿
     </button>
@@ -130,6 +130,18 @@
 </div>
 
 <style>
+  .export-actions {
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .export-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .export-actions .btn:first-child {
+      grid-column: 1 / -1;
+    }
+  }
   .export-note {
     margin: 10px 0 32px;
     font-size: 14px;

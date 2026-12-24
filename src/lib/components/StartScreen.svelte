@@ -61,7 +61,7 @@
       id="destination"
       type="text"
       class="field"
-      placeholder="例如：部落格、Facebook 社團、Discord 伺服器"
+      placeholder="例如：部落格、臉書社團、Discord"
       value={postingDestination}
       oninput={(e) => onPostingDestination(e.currentTarget.value)}
     />

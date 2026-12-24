@@ -134,6 +134,20 @@
           使用你自己的金鑰。金鑰只存在這個瀏覽器，按「清除金鑰」就會移除。
         </p>
 
+        <label class="demo-switch">
+          <input
+            type="checkbox"
+            checked={settings.demoMode}
+            onchange={(e) => (settings.demoMode = e.currentTarget.checked)}
+          />
+          <span>
+            <strong>示範模式</strong>
+            {settings.demoMode
+              ? "開啟中：使用預先寫好的回應，不會用到下方的金鑰與模型。"
+              : "關閉中：由下方的模型即時回應。"}
+          </span>
+        </label>
+
         <label class="api-label" for="drawer-key">{providerMeta.keyLabel}</label
         >
         <div class="api-key-row">
@@ -185,19 +199,6 @@
           >
             清除金鑰
           </button>
-          <label
-            class="row demo-toggle"
-            style="gap: 8px; align-items: center; margin-left: auto;"
-          >
-            <input
-              type="checkbox"
-              checked={settings.demoMode}
-              onchange={(e) => (settings.demoMode = e.currentTarget.checked)}
-            />
-            <span class="muted text-sans" style="font-size: 13px;"
-              >示範模式</span
-            >
-          </label>
         </div>
 
         {#if testResult === "ok"}
@@ -330,6 +331,27 @@
 {/if}
 
 <style>
+  .demo-switch {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .demo-switch input {
+    flex-shrink: 0;
+    margin: 2px 0 0;
+  }
+  .demo-switch strong {
+    display: block;
+    color: var(--ink);
+  }
   :global(.drawer-backdrop) {
     appearance: none;
     border: 0;
