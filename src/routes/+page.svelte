@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import {
     Key,
     MessageSquare,
@@ -156,7 +156,7 @@
       !settings.apiKey &&
       !settings.demoMode &&
       step === "start" &&
-      !settingsOpen
+      !untrack(() => settingsOpen)
     ) {
       apiModalOpen = true;
     }
@@ -896,7 +896,7 @@
       aria-pressed={activePane === "notepad"}
       onclick={() => showPane("notepad")}
     >
-      <Pencil /> 草稿
+      <Pencil /> 草稿與完成
       {#if draftUnseen}<span class="ws-tab-dot" title="有新的引用"></span>{/if}
     </button>
   </div>
