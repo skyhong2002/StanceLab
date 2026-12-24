@@ -1,13 +1,7 @@
 <script lang="ts">
-  import {
-    Bot,
-    ChevronUp,
-    ChevronDown,
-    FilePlus,
-    Reply,
-    RefreshCw,
-  } from "@lucide/svelte";
+  import { Bot, ChevronUp, ChevronDown, FilePlus, Reply } from "@lucide/svelte";
   import { renderMarkdown } from "$lib/markdown";
+  import ResponseError from "./ResponseError.svelte";
 
   interface Props {
     body: string | null;
@@ -43,17 +37,11 @@
   </div>
 
   <div class="standalone-body">
-    {#if isLoading}
-      <div class="typing-dots" aria-label="LLM is thinking">
-        <span></span><span></span><span></span>
-      </div>
-    {:else if error}
-      <p style="color: var(--ink-2);">
-        <strong>Couldn't reach the model.</strong><br />
-        <span class="muted text-sans" style="font-size: 12px;">{error}</span>
-      </p>
+    {#if error}
+      <ResponseError {error} {onRetry} />
     {:else if body}
       <div class="chat-response">
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitised by DOMPurify -->
         {@html renderMarkdown(body)}
       </div>
       {#if isStreaming}
@@ -63,6 +51,7 @@
         <div class="thinking-section">
           <button
             class="thinking-toggle"
+            aria-expanded={showThinking}
             onclick={() => (showThinking = !showThinking)}
           >
             {#if showThinking}<ChevronUp />{:else}<ChevronDown />{/if}
@@ -75,25 +64,31 @@
           {/if}
         </div>
       {/if}
-    {:else if isStreaming}
-      <span class="streaming-cursor">▍</span>
+    {:else if isLoading || isStreaming}
+      <div class="thinking-now">
+        <span class="typing-dots"><span></span><span></span><span></span></span>
+        思考中
+      </div>
+    {:else}
+      <ResponseError error="模型回傳了空白內容" {onRetry} />
     {/if}
   </div>
 
-  {#if !isLoading && !error && !isStreaming}
+  {#if !isLoading && !error && !isStreaming && body}
     <div class="standalone-foot">
-      <button class="notebook-btn" title="Add to notebook" onclick={onSendToNotepad}>
-        <FilePlus />
+      <button
+        class="card-action"
+        title="把這則回應引用到草稿"
+        onclick={onSendToNotepad}
+      >
+        <FilePlus /> 引用到草稿
       </button>
-      <button class="persona-followup" title="Reply" onclick={onUseAsFollowUp}>
-        <Reply />
-      </button>
-    </div>
-  {/if}
-  {#if !isLoading && error}
-    <div class="standalone-foot">
-      <button class="persona-followup" title="Retry" onclick={onRetry}>
-        <RefreshCw />
+      <button
+        class="card-action"
+        title="接續這則回應繼續談"
+        onclick={onUseAsFollowUp}
+      >
+        <Reply /> 回覆
       </button>
     </div>
   {/if}

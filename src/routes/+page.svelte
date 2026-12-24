@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { Key, RefreshCw, Settings, Upload } from "@lucide/svelte";
+  import {
+    Key,
+    MessageSquare,
+    Pencil,
+    RefreshCw,
+    Settings,
+    Upload,
+  } from "@lucide/svelte";
   import StartScreen from "$lib/components/StartScreen.svelte";
   import ConversationPane from "$lib/components/ConversationPane.svelte";
   import NotepadPane from "$lib/components/NotepadPane.svelte";
@@ -8,6 +15,7 @@
   import ApiKeyModal from "$lib/components/ApiKeyModal.svelte";
   import PersonaModal from "$lib/components/PersonaModal.svelte";
   import ImportModal from "$lib/components/ImportModal.svelte";
+  import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 
   import {
     PERSONA_META,
@@ -25,7 +33,7 @@
     streamingVisibleText,
     suggestQuestion,
     parseThinkingResponse,
-    OpenRouterError,
+    describeError,
     type ChatMessage,
   } from "$lib/openrouter";
 
@@ -58,6 +66,53 @@
   let apiModalOpen = $state(false);
   let importModalOpen = $state(false);
   let composerEl = $state<HTMLTextAreaElement | null>(null);
+  // narrow screens show one pane at a time
+  let activePane = $state<"convo" | "notepad">("convo");
+  let draftUnseen = $state(false);
+  let toast = $state<{ text: string; toDraft: boolean } | null>(null);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let confirmation = $state<{
+    title: string;
+    body: string;
+    confirmLabel: string;
+    run: () => void;
+  } | null>(null);
+
+  // Bumped whenever the session is replaced, so replies still in flight for the
+  // old session can never be written into the new one.
+  let sessionId = 0;
+
+  const hasWork = $derived(
+    !!opinion.trim() || !!notepad.trim() || turns.length > 0,
+  );
+
+  function showToast(text: string, toDraft = false) {
+    clearTimeout(toastTimer);
+    toast = { text, toDraft };
+    toastTimer = setTimeout(() => (toast = null), 4000);
+  }
+
+  function showPane(pane: "convo" | "notepad") {
+    activePane = pane;
+    if (pane === "notepad") {
+      draftUnseen = false;
+      toast = null;
+    }
+  }
+
+  function confirmReplace(
+    title: string,
+    confirmLabel: string,
+    run: () => void,
+  ) {
+    if (!hasWork) return run();
+    confirmation = {
+      title,
+      body: "目前的意見、對話與草稿只存在這個頁面，還沒匯出的內容會消失，無法復原。",
+      confirmLabel,
+      run,
+    };
+  }
 
   // resizable split between conversation and notepad panes
   let splitPct = $state(67);
@@ -78,6 +133,12 @@
     const local = e.clientX - rect.left - padding;
     const pct = (local / usable) * 100;
     splitPct = Math.max(20, Math.min(80, pct));
+  }
+  function onDividerKey(e: KeyboardEvent) {
+    const step = e.key === "ArrowLeft" ? -5 : e.key === "ArrowRight" ? 5 : 0;
+    if (!step) return;
+    e.preventDefault();
+    splitPct = Math.max(20, Math.min(80, splitPct + step));
   }
   function onDividerUp(e: PointerEvent) {
     if (!dragging) return;
@@ -102,6 +163,8 @@
 
   async function generateQuestion() {
     if (!opinion.trim() || questionGenerating) return;
+    const session = sessionId;
+    let next: string;
     questionGenerating = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
@@ -109,27 +172,32 @@
       if (settings.apiKey && !settings.demoMode) {
         const out = await suggestQuestion(opinion, controller.signal);
         const cleaned = out.trim();
-        question =
-          cleaned && cleaned.length < 200 ? cleaned : fallbackQuestion();
+        next = cleaned && cleaned.length < 200 ? cleaned : fallbackQuestion();
       } else {
         await new Promise((r) => setTimeout(r, 700));
-        question = fallbackQuestion();
+        next = fallbackQuestion();
       }
     } catch {
-      question = fallbackQuestion();
+      next = fallbackQuestion();
     } finally {
       window.clearTimeout(timeout);
-      questionGenerating = false;
     }
+    if (session !== sessionId) return;
+    question = next;
+    questionGenerating = false;
   }
 
   async function beginReflecting() {
+    const session = sessionId;
     if (!question.trim()) {
       await generateQuestion();
     }
+    if (session !== sessionId) return;
     notepad = opinion;
     currentInput = question ? `${opinion}\n\n${question}` : opinion;
+    activePane = "convo";
     step = "workspace";
+    window.scrollTo(0, 0);
   }
 
   function buildSystemPrompt(kind: PersonaKind): string {
@@ -201,21 +269,12 @@
     return messages;
   }
 
-  function describeError(reason: unknown): string {
-    if (reason instanceof OpenRouterError) {
-      return reason.status
-        ? `${reason.status}: ${reason.message}`
-        : reason.message;
-    }
-    if (reason instanceof Error) return reason.message;
-    return String(reason);
-  }
-
   async function streamPersona(
     turnIdx: number,
     kind: PersonaKind,
     userMsg: string,
   ) {
+    const session = sessionId;
     const priorTurns = turns.slice(0, turnIdx);
     const messages = buildMessages(kind, priorTurns, userMsg);
     let accumulated = "";
@@ -234,6 +293,7 @@
         maxTokens: 2000,
         temperature: 0.8,
         onChunk: (chunk) => {
+          if (session !== sessionId) return;
           accumulated += chunk;
           const visible = streamingVisibleText(accumulated);
           const t = turns[turnIdx];
@@ -243,6 +303,7 @@
         },
       });
 
+      if (session !== sessionId) return;
       const parsed = parseThinkingResponse(fullText);
       const t = turns[turnIdx];
       if (t.responses) {
@@ -251,6 +312,7 @@
       t.thinking = { ...(t.thinking ?? {}), [kind]: parsed.thinking };
       t.streaming = (t.streaming ?? []).filter((k) => k !== kind);
     } catch (err) {
+      if (session !== sessionId) return;
       const t = turns[turnIdx];
       t.errors = { ...(t.errors ?? {}), [kind]: describeError(err) };
       t.streaming = (t.streaming ?? []).filter((k) => k !== kind);
@@ -258,6 +320,7 @@
   }
 
   async function streamStandalone(turnIdx: number, userMsg: string) {
+    const session = sessionId;
     const priorTurns = turns.slice(0, turnIdx);
     const messages = buildStandaloneMessages(priorTurns, userMsg);
     let accumulated = "";
@@ -271,6 +334,7 @@
         maxTokens: 2000,
         temperature: 0.8,
         onChunk: (chunk) => {
+          if (session !== sessionId) return;
           accumulated += chunk;
           const visible = streamingVisibleText(accumulated);
           turns = turns.map((t, i) =>
@@ -279,6 +343,7 @@
         },
       });
 
+      if (session !== sessionId) return;
       const parsed = parseThinkingResponse(fullText);
       turns = turns.map((t, i) =>
         i === turnIdx
@@ -291,6 +356,7 @@
           : t,
       );
     } catch (err) {
+      if (session !== sessionId) return;
       turns = turns.map((t, i) =>
         i === turnIdx
           ? {
@@ -304,7 +370,8 @@
   }
 
   async function send() {
-    if (!currentInput.trim()) return;
+    if (!currentInput.trim() || isThinking) return;
+    const session = sessionId;
     const userMsg = currentInput.trim();
     currentInput = "";
     const turnIdx = turns.length;
@@ -320,6 +387,7 @@
 
       if (!settings.apiKey || settings.demoMode) {
         setTimeout(() => {
+          if (session !== sessionId) return;
           const scripted =
             SCRIPTED_STANDALONE[
               Math.min(turnIdx, SCRIPTED_STANDALONE.length - 1)
@@ -341,7 +409,7 @@
       try {
         await streamStandalone(turnIdx, userMsg);
       } finally {
-        isThinking = false;
+        if (session === sessionId) isThinking = false;
       }
       return;
     }
@@ -357,6 +425,7 @@
 
     if (!settings.apiKey || settings.demoMode) {
       setTimeout(() => {
+        if (session !== sessionId) return;
         const scripted =
           SCRIPTED_TURNS[Math.min(turnIdx, SCRIPTED_TURNS.length - 1)];
         const responses: Record<PersonaKind, string> = {
@@ -382,11 +451,12 @@
         PERSONAS.map((k) => streamPersona(turnIdx, k, userMsg)),
       );
     } finally {
-      isThinking = false;
+      if (session === sessionId) isThinking = false;
     }
   }
 
   async function retryPersona(idx: number, p: PersonaKind) {
+    const session = sessionId;
     const t = turns[idx];
     if (!t) return;
     turns = turns.map((tt, i) => {
@@ -414,6 +484,7 @@
     isThinking = true;
     if (!settings.apiKey || settings.demoMode) {
       setTimeout(() => {
+        if (session !== sessionId) return;
         const scripted =
           SCRIPTED_TURNS[Math.min(idx, SCRIPTED_TURNS.length - 1)];
         turns = turns.map((tt, i) => {
@@ -439,11 +510,12 @@
     try {
       await streamPersona(idx, p, t.user);
     } finally {
-      isThinking = false;
+      if (session === sessionId) isThinking = false;
     }
   }
 
   async function retryStandalone(idx: number) {
+    const session = sessionId;
     const t = turns[idx];
     if (!t) return;
     turns = turns.map((tt, i) => {
@@ -459,6 +531,7 @@
     isThinking = true;
     if (!settings.apiKey || settings.demoMode) {
       setTimeout(() => {
+        if (session !== sessionId) return;
         const scripted =
           SCRIPTED_STANDALONE[Math.min(idx, SCRIPTED_STANDALONE.length - 1)];
         turns = turns.map((tt, i) =>
@@ -478,7 +551,7 @@
     try {
       await streamStandalone(idx, t.user);
     } finally {
-      isThinking = false;
+      if (session === sessionId) isThinking = false;
     }
   }
 
@@ -487,11 +560,15 @@
     const seed = persona
       ? `接續${PERSONA_META[persona].name}的觀點：`
       : "接續對話：";
-    currentInput = seed;
+    // Keep what the user already typed; only an untouched lead-in is replaced.
+    const typed = currentInput.trim();
+    const isBareSeed = /^接續(.{2,3}的觀點|對話)：$/.test(typed);
+    currentInput = typed && !isBareSeed ? `${typed}\n${seed}` : seed;
+    showPane("convo");
     setTimeout(() => {
       if (composerEl) {
         composerEl.focus();
-        composerEl.setSelectionRange(seed.length, seed.length);
+        composerEl.setSelectionRange(currentInput.length, currentInput.length);
       }
     }, 50);
   }
@@ -505,6 +582,8 @@
       .map((l) => `> ${l}`)
       .join("\n");
     notepad = `${notepad}${lead}— ${label} said:\n${quoted}\n\n`;
+    if (activePane !== "notepad") draftUnseen = true;
+    showToast("已引用到草稿", true);
   }
 
   function exportText() {
@@ -552,7 +631,8 @@
     URL.revokeObjectURL(url);
   }
 
-  function restart() {
+  function clearSession() {
+    sessionId += 1;
     step = "start";
     opinion = "";
     question = "";
@@ -567,6 +647,15 @@
     fullscreen = null;
     expandedPersona = null;
     currentInput = "";
+    activePane = "convo";
+    draftUnseen = false;
+    toast = null;
+    window.scrollTo(0, 0);
+  }
+
+  function restart() {
+    if (step === "start" && !hasWork) return;
+    confirmReplace("要重新開始嗎？", "清除並重新開始", clearSession);
   }
 
   function importSession(data: {
@@ -585,6 +674,7 @@
     notepad?: string;
     timestamp?: string;
   }) {
+    sessionId += 1;
     settings.mode = data.mode === "standalone" ? "standalone" : "personas";
     opinion = typeof data.opinion === "string" ? data.opinion : "";
     question = typeof data.question === "string" ? data.question : "";
@@ -602,13 +692,16 @@
     fullscreen = null;
     expandedPersona = null;
 
-    turns = (Array.isArray(data.turns) ? data.turns : []).map((t: any) => ({
-      user: t.user ?? "",
-      responses: t.responses ?? null,
-      thinking: t.thinking ?? null,
-      standaloneResponse: t.standaloneResponse ?? undefined,
-      standaloneThinking: t.standaloneThinking ?? undefined,
-    }));
+    turns = (Array.isArray(data.turns) ? data.turns : []).map((raw) => {
+      const t = raw as Partial<Turn>;
+      return {
+        user: t.user ?? "",
+        responses: t.responses ?? null,
+        thinking: t.thinking ?? null,
+        standaloneResponse: t.standaloneResponse ?? undefined,
+        standaloneThinking: t.standaloneThinking ?? undefined,
+      };
+    });
 
     questionGenerating = false;
 
@@ -625,8 +718,12 @@
       settings.model = data.model;
     }
 
+    activePane = "convo";
+    draftUnseen = false;
+    settingsOpen = false;
     step = "workspace";
     importModalOpen = false;
+    window.scrollTo(0, 0);
   }
 
   function openSettings(focus = false) {
@@ -635,25 +732,17 @@
   }
 
   function handleModeChange(mode: InteractionMode) {
-    settings.mode = mode;
-    step = "start";
-    opinion = "";
-    question = "";
-    questionGenerating = false;
-    confidence = 50;
-    postingDestination = "";
-    feeling = [];
-    turns = [];
-    notepad = "";
-    postConfidence = null;
-    isThinking = false;
-    fullscreen = null;
-    expandedPersona = null;
-    currentInput = "";
+    confirmReplace("切換模式會清除目前的對話", "清除並切換", () => {
+      settings.mode = mode;
+      clearSession();
+    });
   }
 
   const keyStatus = $derived(
-    settings.apiKey ? "ok" : settings.demoMode ? "demo" : "unset",
+    settings.demoMode ? "demo" : settings.apiKey ? "ok" : "unset",
+  );
+  const keyLabel = $derived(
+    { ok: "金鑰已設定", demo: "示範模式", unset: "設定金鑰" }[keyStatus],
   );
 
   // Public metadata only. Session content (opinion, turns, notepad, API key)
@@ -676,8 +765,14 @@
   <meta property="og:description" content={SITE_DESCRIPTION} />
 </svelte:head>
 
+<svelte:window
+  onbeforeunload={(e) => {
+    if (hasWork) e.preventDefault();
+  }}
+/>
+
 <header class="topbar">
-  <button class="brand" onclick={restart}>
+  <button class="brand" onclick={restart} title="回到開始畫面">
     <span class="brand-mark"></span>
     StanceLab
   </button>
@@ -690,32 +785,54 @@
         if (keyStatus === "unset") apiModalOpen = true;
         else openSettings(true);
       }}
-      title={keyStatus === "ok"
-        ? "API key set"
-        : keyStatus === "demo"
-          ? "Demo mode (no key)"
-          : "Add your API key"}
+      aria-label={keyLabel}
+      title={keyLabel}
     >
       <Key />
+      <span class="topbar-label">{keyLabel}</span>
       <span class="status-dot"></span>
     </button>
     <button
       class="icon-btn"
       onclick={() => (importModalOpen = true)}
-      title="Import session"
+      aria-label="匯入對話"
+      title="匯入先前匯出的對話"
     >
-      <Upload />
+      <Upload /> <span class="topbar-label">匯入</span>
     </button>
     {#if step === "workspace" || step === "complete"}
-      <button class="icon-btn" onclick={restart} title="Start a new session">
-        <RefreshCw />
+      <button
+        class="icon-btn"
+        onclick={restart}
+        aria-label="重新開始"
+        title="重新開始"
+      >
+        <RefreshCw /> <span class="topbar-label">重新開始</span>
       </button>
     {/if}
-    <button class="icon-btn" onclick={() => openSettings(false)}>
-      <Settings /> Researcher
+    <button
+      class="icon-btn"
+      onclick={() => openSettings(false)}
+      aria-label="研究者設定"
+      title="研究者設定"
+    >
+      <Settings /> <span class="topbar-label">研究者設定</span>
     </button>
   </div>
 </header>
+
+<div class="toast-region" role="status">
+  {#if toast}
+    <div class="toast">
+      <span>{toast.text}</span>
+      {#if toast.toDraft}
+        <button class="toast-action" onclick={() => showPane("notepad")}>
+          查看草稿
+        </button>
+      {/if}
+    </div>
+  {/if}
+</div>
 
 {#if step === "start"}
   <StartScreen
@@ -724,23 +841,37 @@
     {questionGenerating}
     {confidence}
     {postingDestination}
-    {feeling}
     onOpinion={(v) => (opinion = v)}
     onQuestion={(v) => (question = v)}
     onConfidence={(v) => (confidence = v)}
     onPostingDestination={(v) => (postingDestination = v)}
-    onFeeling={(v) => (feeling = v)}
     onGenerateQuestion={generateQuestion}
     onBegin={beginReflecting}
     onImport={() => (importModalOpen = true)}
   />
 {:else if step === "workspace"}
+  <div class="ws-tabs" role="group" aria-label="切換面板">
+    <button
+      aria-pressed={activePane === "convo"}
+      onclick={() => showPane("convo")}
+    >
+      <MessageSquare /> 對話{turns.length ? ` · ${turns.length} 則` : ""}
+    </button>
+    <button
+      aria-pressed={activePane === "notepad"}
+      onclick={() => showPane("notepad")}
+    >
+      <Pencil /> 草稿
+      {#if draftUnseen}<span class="ws-tab-dot" title="有新的引用"></span>{/if}
+    </button>
+  </div>
   <div
     class={[
       "workspace",
       fullscreen ? `fs-${fullscreen}` : "",
       dragging ? "dragging" : "",
     ]}
+    data-pane={activePane}
     style="--split: {splitPct}%"
     bind:this={workspaceEl}
   >
@@ -767,9 +898,14 @@
     {#if !fullscreen}
       <div
         class="workspace-divider"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize panes"
+        role="slider"
+        tabindex="0"
+        aria-orientation="horizontal"
+        aria-label="調整對話與草稿的寬度"
+        aria-valuemin="20"
+        aria-valuemax="80"
+        aria-valuenow={Math.round(splitPct)}
+        onkeydown={onDividerKey}
         onpointerdown={onDividerDown}
         onpointermove={onDividerMove}
         onpointerup={onDividerUp}
@@ -782,7 +918,11 @@
       isFullscreen={fullscreen === "notepad"}
       onToggleFullscreen={() =>
         (fullscreen = fullscreen === "notepad" ? null : "notepad")}
-      onComplete={() => (step = "complete")}
+      onComplete={() => {
+        toast = null;
+        step = "complete";
+        window.scrollTo(0, 0);
+      }}
       postingDestination={postingDestination.trim() || ""}
     />
   </div>
@@ -824,8 +964,23 @@
 
 {#if importModalOpen}
   <ImportModal
+    replacesWork={hasWork}
     onImport={importSession}
     onClose={() => (importModalOpen = false)}
+  />
+{/if}
+
+{#if confirmation}
+  <ConfirmDialog
+    title={confirmation.title}
+    body={confirmation.body}
+    confirmLabel={confirmation.confirmLabel}
+    onCancel={() => (confirmation = null)}
+    onConfirm={() => {
+      const { run } = confirmation!;
+      confirmation = null;
+      run();
+    }}
   />
 {/if}
 

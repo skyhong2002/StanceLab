@@ -16,6 +16,26 @@ export class OpenRouterError extends Error {
   }
 }
 
+export function describeError(reason: unknown): string {
+  if (reason instanceof OpenRouterError && reason.status) {
+    return `${reason.status}: ${reason.message}`;
+  }
+  return reason instanceof Error ? reason.message : String(reason);
+}
+
+/** Plain-language cause and next step for a `describeError` string. */
+export function explainError(error: string): string {
+  const status = Number(error.match(/^(\d{3}):/)?.[1] ?? 0);
+  if (status === 401) return "API 金鑰無效或已過期，請到設定檢查金鑰。";
+  if (status === 402) return "OpenRouter 額度不足，請儲值或換一個模型。";
+  if (status === 403) return "模型服務拒絕了這次請求，請換個說法或模型。";
+  if (status === 404) return "找不到這個模型，請到設定換一個模型。";
+  if (status === 429) return "請求太頻繁了，請稍等一下再重試。";
+  if (status >= 500) return "模型服務暫時無法使用，請稍後再重試。";
+  if (status) return "模型服務無法處理這次請求，請檢查模型設定。";
+  return "連線中斷，請檢查網路後再重試。";
+}
+
 export interface ChatOptions {
   maxTokens?: number;
   temperature?: number;

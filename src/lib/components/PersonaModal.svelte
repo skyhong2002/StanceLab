@@ -6,7 +6,7 @@
     X,
     ChevronUp,
     ChevronDown,
-    Copy,
+    FilePlus,
     Reply,
   } from "@lucide/svelte";
   import {
@@ -14,6 +14,7 @@
     type PersonaKind,
     type Turn,
   } from "$lib/data/personas";
+  import { modal } from "$lib/dialog";
   import { renderMarkdown } from "$lib/markdown";
 
   const glyphIcons = {
@@ -42,37 +43,39 @@
 
 <div
   class="modal-backdrop"
-  role="button"
-  tabindex="-1"
-  onclick={onClose}
-  onkeydown={(e) => {
-    if (e.key === "Escape") onClose();
+  role="presentation"
+  onclick={(e) => {
+    if (e.target === e.currentTarget) onClose();
   }}
 >
   <div
     class={["modal-card", persona]}
     role="dialog"
+    aria-modal="true"
+    aria-labelledby="persona-modal-title"
     tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
-    onkeydown={(e) => e.stopPropagation()}
+    {@attach modal(() => onClose())}
   >
     <header class="modal-head">
-      <div class="persona-name">
+      <div class="persona-name" id="persona-modal-title">
         <span class="persona-glyph"><GlyphIcon /></span>
         {meta.name}
       </div>
       <button class="icon-btn" onclick={onClose}><X /> 關閉</button>
     </header>
     <div class="modal-body">
-      <div class="modal-context">回覆：</div>
-      <div class="turn-user" style="margin-bottom: 22px;">{turn.user}</div>
+      <div class="turn-user" style="margin-bottom: 22px;">
+        <span class="turn-user-label">你寫的</span>{turn.user}
+      </div>
       <div class="chat-response" style="font-size: 18px; line-height: 1.65;">
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitised by DOMPurify -->
         {@html renderMarkdown(body)}
       </div>
       {#if thinking}
         <div class="thinking-section" style="margin-top: 18px;">
           <button
             class="thinking-toggle"
+            aria-expanded={showThinking}
             onclick={() => (showThinking = !showThinking)}
           >
             {#if showThinking}<ChevronUp />{:else}<ChevronDown />{/if}
@@ -94,7 +97,7 @@
           onClose();
         }}
       >
-        <Copy /> 引用到記事本
+        <FilePlus /> 引用到草稿
       </button>
       <button
         class="btn btn-primary btn-sm"

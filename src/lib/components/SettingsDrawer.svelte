@@ -15,7 +15,9 @@
     resetPrompts,
     resetStandalonePrompt,
   } from "$lib/stores/settings.svelte";
-  import { testConnection } from "$lib/openrouter";
+  import { describeError, explainError, testConnection } from "$lib/openrouter";
+  import { modal } from "$lib/dialog";
+  import ConfirmDialog from "./ConfirmDialog.svelte";
 
   interface Props {
     open: boolean;
@@ -49,6 +51,12 @@
     }
   });
 
+  // Edited prompts are study conditions: never discard them on a single click.
+  let pendingReset = $state<{ what: string; run: () => void } | null>(null);
+  const promptsEdited = $derived(
+    PERSONAS.some((p) => settings.prompts[p] !== DEFAULT_PROMPTS[p]),
+  );
+
   async function runTest() {
     testing = true;
     testResult = "";
@@ -56,7 +64,7 @@
       await testConnection();
       testResult = "ok";
     } catch (e: unknown) {
-      testResult = e instanceof Error ? e.message : "failed";
+      testResult = describeError(e);
     } finally {
       testing = false;
     }
@@ -64,37 +72,44 @@
 </script>
 
 {#if open}
-  <button class="drawer-backdrop" aria-label="Close settings" onclick={onClose}
+  <button
+    class="drawer-backdrop"
+    aria-label="關閉設定"
+    tabindex="-1"
+    onclick={onClose}
   ></button>
-  <aside class="drawer">
+  <div
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    tabindex="-1"
+    {@attach modal(() => onClose())}
+  >
     <div class="drawer-head">
-      <strong style="font-family: var(--serif); font-size: 18px;"
-        >Researcher settings</strong
+      <strong
+        id="drawer-title"
+        style="font-family: var(--serif); font-size: 18px;">研究者設定</strong
       >
-      <button class="icon-btn" onclick={onClose}><X /> Close</button>
+      <button class="icon-btn" onclick={onClose}><X /> 關閉</button>
     </div>
     <div class="drawer-body">
       <div class="drawer-section">
-        <h3>Interaction mode</h3>
+        <h3>互動模式</h3>
         <p class="muted text-sans" style="font-size: 13px; margin: 0 0 14px;">
-          Switching mode will reset the current conversation.
+          切換模式會清除目前的對話。
         </p>
-        <div
-          class="mode-toggle"
-          role="radiogroup"
-          aria-label="Interaction mode"
-        >
+        <div class="mode-toggle" role="group" aria-label="互動模式">
           <button
             type="button"
             class:active={settings.mode === "personas"}
             onclick={() => {
               if (settings.mode !== "personas") onModeChange("personas");
             }}
-            role="radio"
-            aria-checked={settings.mode === "personas"}
+            aria-pressed={settings.mode === "personas"}
           >
-            <strong>Three personas</strong>
-            <span>Interviewer, Mentor, Opponent</span>
+            <strong>三種角色</strong>
+            <span>提問者、導師、對手同時回應</span>
           </button>
           <button
             type="button"
@@ -102,20 +117,18 @@
             onclick={() => {
               if (settings.mode !== "standalone") onModeChange("standalone");
             }}
-            role="radio"
-            aria-checked={settings.mode === "standalone"}
+            aria-pressed={settings.mode === "standalone"}
           >
-            <strong>Standalone LLM</strong>
-            <span>Single conversational partner</span>
+            <strong>單一 LLM</strong>
+            <span>只有一位對話夥伴</span>
           </button>
         </div>
       </div>
 
       <div class="drawer-section" bind:this={apiSectionEl}>
-        <h3>API access</h3>
+        <h3>API 金鑰與模型</h3>
         <p class="muted text-sans" style="font-size: 13px; margin: 0 0 14px;">
-          Bring your own provider key. Stored only in this browser. Cleared on
-          Clear key.
+          使用你自己的金鑰。金鑰只存在這個瀏覽器，按「清除金鑰」就會移除。
         </p>
 
         <label class="api-label" for="drawer-key">{providerMeta.keyLabel}</label
@@ -135,13 +148,17 @@
             autocomplete="off"
             spellcheck="false"
           />
-          <button class="icon-btn" onclick={() => (showKey = !showKey)}>
-            {showKey ? "Hide" : "Show"}
+          <button
+            class="icon-btn"
+            aria-label={showKey ? "隱藏金鑰" : "顯示金鑰"}
+            onclick={() => (showKey = !showKey)}
+          >
+            {showKey ? "隱藏" : "顯示"}
           </button>
         </div>
 
         <label class="api-label" for="drawer-model" style="margin-top: 14px;"
-          >Model</label
+          >模型</label
         >
         <ModelSelect
           id="drawer-model"
@@ -156,17 +173,17 @@
             onclick={runTest}
             disabled={!settings.apiKey || testing}
           >
-            {testing ? "Testing…" : "Test connection"}
+            {testing ? "測試中…" : "測試連線"}
           </button>
           <button
             class="btn btn-ghost btn-sm"
             onclick={clearKey}
             disabled={!settings.apiKey}
           >
-            Clear key
+            清除金鑰
           </button>
           <label
-            class="row"
+            class="row demo-toggle"
             style="gap: 8px; align-items: center; margin-left: auto;"
           >
             <input
@@ -175,24 +192,25 @@
               onchange={(e) => (settings.demoMode = e.currentTarget.checked)}
             />
             <span class="muted text-sans" style="font-size: 13px;"
-              >Demo mode</span
+              >示範模式</span
             >
           </label>
         </div>
 
         {#if testResult === "ok"}
-          <p class="api-success">✓ Connected successfully.</p>
+          <p class="api-success" role="status">✓ 連線成功。</p>
         {:else if testResult}
-          <p class="api-error">{testResult}</p>
+          <p class="api-error" role="alert">
+            {explainError(testResult)}<br /><small>{testResult}</small>
+          </p>
         {/if}
       </div>
 
       {#if settings.mode === "personas"}
         <div class="drawer-section">
-          <h3>Persona prompts</h3>
+          <h3>角色提示詞</h3>
           <p class="muted text-sans" style="font-size: 13px; margin: 0 0 14px;">
-            Edit each persona's behavior independently. Changes apply on the
-            next message.
+            分別調整每個角色的行為，從下一則訊息開始生效。
           </p>
           {#each PERSONAS as p (p)}
             {@const meta = PERSONA_META[p]}
@@ -206,18 +224,25 @@
                 </strong>
                 <button
                   class="icon-btn"
+                  disabled={settings.prompts[p] === DEFAULT_PROMPTS[p]}
+                  aria-label={`還原${meta.name}的提示詞`}
                   onclick={() =>
-                    (settings.prompts = {
-                      ...settings.prompts,
-                      [p]: DEFAULT_PROMPTS[p],
+                    (pendingReset = {
+                      what: `${meta.name}的提示詞`,
+                      run: () =>
+                        (settings.prompts = {
+                          ...settings.prompts,
+                          [p]: DEFAULT_PROMPTS[p],
+                        }),
                     })}
                   style="font-size: 12px;"
                 >
-                  <RefreshCw /> Reset
+                  <RefreshCw /> 還原預設
                 </button>
               </div>
               <textarea
                 class="prompt-edit"
+                aria-label={`${meta.name}的提示詞`}
                 value={settings.prompts[p]}
                 oninput={(e) =>
                   (settings.prompts = {
@@ -227,29 +252,41 @@
               ></textarea>
             </div>
           {/each}
-          <button class="btn btn-ghost btn-sm" onclick={resetPrompts}>
-            <RefreshCw /> Reset all prompts
+          <button
+            class="btn btn-ghost btn-sm"
+            disabled={!promptsEdited}
+            onclick={() =>
+              (pendingReset = { what: "全部提示詞", run: resetPrompts })}
+          >
+            <RefreshCw /> 全部還原預設
           </button>
         </div>
       {:else}
         <div class="drawer-section">
-          <h3>Standalone prompt</h3>
+          <h3>單一 LLM 提示詞</h3>
           <p class="muted text-sans" style="font-size: 13px; margin: 0 0 14px;">
-            Edit the LLM's system prompt. Changes apply on the next message.
+            調整 LLM 的系統提示詞，從下一則訊息開始生效。
           </p>
           <div style="margin-bottom: 16px;">
             <div class="prompt-label">
-              <strong>System prompt</strong>
+              <strong>系統提示詞</strong>
               <button
                 class="icon-btn"
-                onclick={resetStandalonePrompt}
+                disabled={settings.standalonePrompt ===
+                  DEFAULT_STANDALONE_PROMPT}
+                onclick={() =>
+                  (pendingReset = {
+                    what: "系統提示詞",
+                    run: resetStandalonePrompt,
+                  })}
                 style="font-size: 12px;"
               >
-                <RefreshCw /> Reset
+                <RefreshCw /> 還原預設
               </button>
             </div>
             <textarea
               class="prompt-edit"
+              aria-label="系統提示詞"
               value={settings.standalonePrompt}
               oninput={(e) =>
                 (settings.standalonePrompt = e.currentTarget.value)}
@@ -259,22 +296,34 @@
       {/if}
 
       <div class="drawer-section">
-        <h3>Session</h3>
+        <h3>對話紀錄</h3>
         <div class="row" style="gap: 10px; flex-wrap: wrap;">
           <button class="btn btn-ghost" onclick={onImportSession}>
-            <Upload /> Import JSON
+            <Upload /> 匯入 JSON
           </button>
           <button class="btn btn-ghost" onclick={onExportSession}>
-            <Download /> Export JSON
+            <Download /> 匯出 JSON
           </button>
         </div>
         <p class="muted text-sans" style="font-size: 12px; margin-top: 8px;">
-          Import a previous session to review or continue, or export the current
-          one. The API key is never included.
+          匯入先前的對話來檢視或繼續，或匯出目前的對話。匯出檔不含 API 金鑰。
         </p>
       </div>
     </div>
-  </aside>
+  </div>
+{/if}
+
+{#if open && pendingReset}
+  <ConfirmDialog
+    title={`要還原${pendingReset.what}嗎？`}
+    body="你修改過的內容會換回預設值，無法復原。"
+    confirmLabel="還原預設"
+    onCancel={() => (pendingReset = null)}
+    onConfirm={() => {
+      pendingReset?.run();
+      pendingReset = null;
+    }}
+  />
 {/if}
 
 <style>

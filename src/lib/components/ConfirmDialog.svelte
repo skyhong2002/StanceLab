@@ -1,0 +1,66 @@
+<script lang="ts">
+  import { modal } from "$lib/dialog";
+
+  interface Props {
+    title: string;
+    body: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+    onCancel: () => void;
+  }
+  let { title, body, confirmLabel, onConfirm, onCancel }: Props = $props();
+</script>
+
+<div
+  class="modal-backdrop confirm-backdrop"
+  role="presentation"
+  onclick={(e) => {
+    if (e.target === e.currentTarget) onCancel();
+  }}
+>
+  <div
+    class="confirm-card"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-title"
+    aria-describedby="confirm-body"
+    tabindex="-1"
+    {@attach modal(() => onCancel())}
+  >
+    <h2 id="confirm-title">{title}</h2>
+    <p id="confirm-body">{body}</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost btn-sm" onclick={onCancel}>取消</button>
+      <button class="btn btn-primary btn-sm" onclick={onConfirm}>
+        {confirmLabel}
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .confirm-backdrop {
+    z-index: 120;
+  }
+  .confirm-card {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-card);
+    width: 100%;
+    max-width: 420px;
+    padding: 24px;
+  }
+  .confirm-card p {
+    margin: 0 0 22px;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+</style>

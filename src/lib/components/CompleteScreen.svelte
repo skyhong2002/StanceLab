@@ -24,6 +24,7 @@
   }: Props = $props();
 
   let copied = $state(false);
+  let copyFailed = $state(false);
   const moved = $derived(
     postConfidence !== null && Math.abs(postConfidence - confidence) >= 5,
   );
@@ -34,10 +35,11 @@
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(notepad);
+      copyFailed = false;
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {
-      // ignore
+      copyFailed = true;
     }
   }
 </script>
@@ -53,16 +55,16 @@
       class="muted text-sans"
       style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;"
     >
-      你分享的內容
+      你的草稿
     </div>
     <div
-      style="font-family: var(--serif); font-size: 16px; line-height: 1.6; color: var(--ink); white-space: pre-wrap;"
+      style="font-family: var(--serif); font-size: 16px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere;"
     >
       {notepad}
     </div>
   </div>
 
-  <div class="row" style="gap: 10px; margin-bottom: 32px;">
+  <div class="row" style="gap: 10px;">
     <button class="btn btn-ghost btn-sm" onclick={handleCopy}>
       {#if copied}
         <Check /> 已複製
@@ -77,15 +79,26 @@
       <Download /> 匯出對話 JSON
     </button>
   </div>
+  <p class="muted text-sans export-note" role="status">
+    {copyFailed
+      ? "瀏覽器不允許複製，請改用「儲存為文字檔」。"
+      : copied
+        ? "草稿已複製到剪貼簿。"
+        : "內容只存在這個頁面，離開前記得複製或匯出。"}
+  </p>
 
   <div class="paper-soft" style="margin-bottom: 24px;">
-    <h2 style="margin-bottom: 6px;">你現在的立場在哪？</h2>
+    <h2 style="margin-bottom: 6px;">
+      <label for="post-confidence">你現在的立場在哪？</label>
+    </h2>
     <p class="muted text-sans" style="font-size: 13px; margin: 0 0 18px;">
       你一開始是 <strong style="color: var(--ink);">{confidence}% 確定</strong
       >。沒有正確答案——這只是給你自己看的。
     </p>
     <input
+      id="post-confidence"
       type="range"
+      aria-valuetext={`${shownConfidence}% 確定`}
       min="0"
       max="100"
       step="1"
@@ -101,9 +114,7 @@
       <span>比較確定</span>
     </div>
     {#if moved && postConfidence !== null}
-      <p
-        style="margin-top: 12px; font-size: 14px; font-style: italic; color: var(--ink-2);"
-      >
+      <p style="margin-top: 12px; font-size: 14px; color: var(--ink-2);">
         你往{postConfidence > confidence ? "更確定" : "更不確定"}的方向移動了 {Math.abs(
           postConfidence - confidence,
         )} 個百分點。值得留意。
@@ -120,3 +131,10 @@
     </button>
   </div>
 </div>
+
+<style>
+  .export-note {
+    margin: 10px 0 32px;
+    font-size: 13px;
+  }
+</style>
