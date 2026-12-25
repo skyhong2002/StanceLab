@@ -8,6 +8,13 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
+<header class="topbar">
+  <a class="brand" href={resolve("/")}>
+    <span class="brand-mark"></span>
+    <span class="brand-name">StanceLab</span>
+  </a>
+</header>
+
 <div class="page" style="max-width: 760px;">
   <h1 class="display">
     {page.status === 404 ? "找不到這個頁面" : "發生錯誤"}

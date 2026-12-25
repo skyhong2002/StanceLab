@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Pencil } from "@lucide/svelte";
+  import { isImeKey } from "$lib/dialog";
 
   interface Props {
     question: string;
@@ -30,6 +31,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    if (isImeKey(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       commit();
@@ -41,40 +43,25 @@
   }
 </script>
 
-<div
-  class="anchor-question editable"
-  role="button"
-  tabindex="0"
-  onclick={() => !editing && (editing = true)}
-  onkeydown={(e) => {
-    if ((e.key === "Enter" || e.key === " ") && !editing) {
-      e.preventDefault();
-      editing = true;
-    }
-  }}
->
+<div class="anchor-question editable">
   <span class="anchor-quote">“</span>
   {#if editing}
     <input
       bind:this={inputEl}
       class="anchor-input"
+      aria-label="討論的問題"
       value={draft}
       oninput={(e) => (draft = e.currentTarget.value)}
       onblur={commit}
       onkeydown={onKey}
     />
   {:else}
-    <span class="anchor-text">{question || "我到底想釐清的是什麼？"}</span>
-  {/if}
-  {#if !editing}
     <button
-      class="mini-btn anchor-edit"
-      onclick={(e) => {
-        e.stopPropagation();
-        editing = true;
-      }}
+      class="anchor-text"
       title="編輯問題"
+      onclick={() => (editing = true)}
     >
+      <span>{question || "我到底想釐清的是什麼？"}</span>
       <Pencil />
     </button>
   {/if}

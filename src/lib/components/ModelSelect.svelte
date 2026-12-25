@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { Check } from "@lucide/svelte";
+  import { isImeKey } from "$lib/dialog";
   import {
     DEFAULT_MODEL_BY_PROVIDER,
     PROVIDER_LABEL,
@@ -16,6 +17,8 @@
     value: string;
     onChange: (v: string) => void;
   }
+  const TIER_LABEL = { flagship: "旗艦", balanced: "均衡", fast: "快速" };
+
   let { id, apiProvider, value, onChange }: Props = $props();
 
   let customMode = $state(
@@ -98,6 +101,7 @@
   }
 
   function onMenuKey(e: KeyboardEvent) {
+    if (isImeKey(e)) return;
     const total = filtered.length + 1; // +1 for custom row
     if (e.key === "Escape") {
       e.preventDefault();
@@ -140,7 +144,7 @@
     {id}
     class="field"
     type="text"
-    placeholder="e.g. anthropic/claude-3.5-haiku"
+    placeholder="例如：anthropic/claude-3.5-haiku"
     value={customDraft}
     oninput={(e) => {
       customDraft = e.currentTarget.value;
@@ -150,7 +154,7 @@
     autocomplete="off"
   />
   <button class="link-button" onclick={leaveCustom} type="button">
-    ← Pick from suggested
+    ← 改從建議清單選擇
   </button>
 {:else}
   <div class="model-select">
@@ -174,10 +178,10 @@
           <span class="model-trigger-id">{currentMeta.id}</span>
         </span>
       {:else}
-        <span class="model-badge model-badge-custom">Custom</span>
+        <span class="model-badge model-badge-custom">自訂</span>
         <span class="model-trigger-main">
-          <span class="model-trigger-name">{value || "Choose a model…"}</span>
-          <span class="model-trigger-id"> OpenRouter model ID </span>
+          <span class="model-trigger-name">{value || "選擇模型…"}</span>
+          <span class="model-trigger-id"> OpenRouter 模型 ID </span>
         </span>
       {/if}
       <svg
@@ -219,7 +223,8 @@
             bind:this={searchEl}
             class="model-search"
             type="text"
-            placeholder="Search models…"
+            placeholder="搜尋模型…"
+            aria-label="搜尋模型"
             value={query}
             oninput={(e) => {
               query = e.currentTarget.value;
@@ -250,7 +255,7 @@
                   <span class="model-option-row">
                     <span class="model-option-name">{m.name}</span>
                     <span class="model-option-tier model-option-tier-{m.tier}">
-                      {m.tier}
+                      {TIER_LABEL[m.tier]}
                     </span>
                   </span>
                   <span class="model-option-blurb">{m.blurb}</span>
@@ -264,7 +269,7 @@
           {/each}
           {#if filtered.length === 0}
             <li class="model-empty">
-              No matches. Try a different search, or use a custom ID.
+              找不到符合的模型。換個關鍵字，或使用自訂 ID。
             </li>
           {/if}
           <li>
@@ -277,11 +282,11 @@
               role="option"
               aria-selected="false"
             >
-              <span class="model-badge model-badge-custom">Custom</span>
+              <span class="model-badge model-badge-custom">自訂</span>
               <span class="model-option-body">
-                <span class="model-option-name">Use a custom model ID…</span>
+                <span class="model-option-name">使用自訂模型 ID…</span>
                 <span class="model-option-blurb">
-                  Paste any OpenRouter model identifier.
+                  貼上任何 OpenRouter 模型 ID。
                 </span>
               </span>
             </button>
@@ -303,7 +308,7 @@
     align-items: center;
     gap: 12px;
     background: var(--paper);
-    border: 1px solid var(--rule);
+    border: 1px solid var(--field-rule);
     border-radius: var(--r);
     padding: 12px 14px;
     color: var(--ink);
@@ -440,8 +445,7 @@
     color: var(--ink);
   }
   .model-search::placeholder {
-    color: var(--ink-3);
-    font-style: italic;
+    color: var(--placeholder);
   }
 
   .model-list {
@@ -489,6 +493,12 @@
     flex-direction: column;
     gap: 3px;
   }
+  @media (min-width: 641px) {
+    .model-option .model-badge {
+      min-width: 92px;
+      text-align: center;
+    }
+  }
   .model-option-row {
     display: flex;
     align-items: baseline;
@@ -503,6 +513,7 @@
     line-height: 1.25;
   }
   .model-option-tier {
+    white-space: nowrap;
     font-family: var(--sans);
     font-size: 10px;
     letter-spacing: 0.06em;
@@ -557,5 +568,21 @@
     color: var(--ink-3);
     font-style: italic;
     text-align: center;
+  }
+
+  @media (max-width: 640px) {
+    .model-option {
+      flex-wrap: wrap;
+      gap: 6px;
+      position: relative;
+    }
+    .model-option-body {
+      flex-basis: 100%;
+    }
+    .model-option-check {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+    }
   }
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { Sparkles, ArrowRight, Upload } from "@lucide/svelte";
-  import { FEELINGS } from "$lib/data/personas";
 
   interface Props {
     opinion: string;
@@ -8,12 +7,10 @@
     questionGenerating: boolean;
     confidence: number;
     postingDestination: string;
-    feeling: string[];
     onOpinion: (v: string) => void;
     onQuestion: (v: string) => void;
     onConfidence: (v: number) => void;
     onPostingDestination: (v: string) => void;
-    onFeeling: (v: string[]) => void;
     onGenerateQuestion: () => void;
     onBegin: () => void;
     onImport: () => void;
@@ -25,12 +22,10 @@
     questionGenerating,
     confidence,
     postingDestination,
-    feeling,
     onOpinion,
     onQuestion,
     onConfidence,
     onPostingDestination,
-    onFeeling,
     onGenerateQuestion,
     onBegin,
     onImport,
@@ -39,38 +34,31 @@
   let textareaEl: HTMLTextAreaElement = $state()!;
 
   $effect(() => {
-    textareaEl?.focus();
+    if (!document.querySelector('[aria-modal="true"]'))
+      textareaEl?.focus({ preventScroll: true });
   });
 
   const ready = $derived(opinion.trim().length > 0);
   const questionSet = $derived(question.trim().length > 0);
-
-  function toggleFeeling(f: string) {
-    onFeeling(
-      feeling.includes(f) ? feeling.filter((x) => x !== f) : [...feeling, f],
-    );
-  }
 </script>
 
 <div class="page" style="max-width: 760px;">
   <h1 class="display">你在想些什麼？</h1>
   <p class="lead" style="margin-bottom: 36px;">
     先寫下你的意見，即使它還粗糙、還沒理清也沒關係。三種不同的 AI
-    聲音會協助你把它拆解開來，一個提問、一個整理、一個反駁，旁邊還有一塊記事本供你發揮。
+    聲音會協助你把它拆解開來，一個提問、一個整理、一個反駁，旁邊還有一塊草稿區供你發揮。
   </p>
 
   <div style="margin-bottom: 28px;">
-    <div class="field-head">
-      <h2>你打算發到哪裡？</h2>
-      <span class="muted text-sans" style="font-size: 12px;">選填</span>
+    <div class="field-head" style="margin-bottom: 12px;">
+      <h2><label for="destination">你打算發到哪裡？</label></h2>
+      <span class="muted text-sans" style="font-size: 13px;">選填</span>
     </div>
-    <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
-      你計畫把這篇內容發到哪個平台？
-    </p>
     <input
+      id="destination"
       type="text"
       class="field"
-      placeholder="例如：你的部落格、朋友們的 Facebook Group、或你的 Discord 伺服器"
+      placeholder="例如：部落格、臉書社團、Discord"
       value={postingDestination}
       oninput={(e) => onPostingDestination(e.currentTarget.value)}
     />
@@ -78,13 +66,14 @@
 
   <div style="margin-bottom: 28px;">
     <div class="field-head">
-      <h2>你的意見</h2>
-      <span class="muted text-sans" style="font-size: 12px;">必填</span>
+      <h2><label for="opinion">你的意見</label></h2>
+      <span class="muted text-sans" style="font-size: 13px;">必填</span>
     </div>
     <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
       一句話或一段話都行，歡迎自相矛盾，把最真實的想法記錄下來就行。
     </p>
     <textarea
+      id="opinion"
       bind:this={textareaEl}
       class="field"
       rows={5}
@@ -93,7 +82,7 @@
       oninput={(e) => onOpinion(e.currentTarget.value)}
     ></textarea>
     <div class="field-row">
-      <span class="muted text-sans" style="font-size: 12px;">
+      <span class="muted text-sans" style="font-size: 13px;">
         用你對朋友說話的方式寫下來。
       </span>
       <span class="field-counter">{opinion.length} 字</span>
@@ -102,13 +91,15 @@
 
   <div style="margin-bottom: 24px;">
     <div class="field-head">
-      <h2>對於這個意見你感到多肯定？</h2>
-      <span class="muted text-sans" style="font-size: 12px;">
+      <h2><label for="confidence">對於這個意見你感到多肯定？</label></h2>
+      <span class="muted text-sans" style="font-size: 13px;">
         我們會在最後再確認一次
       </span>
     </div>
     <input
+      id="confidence"
       type="range"
+      aria-valuetext={`${confidence}% 確定`}
       min="0"
       max="100"
       step="1"
@@ -128,16 +119,20 @@
 
   <div style="margin-bottom: 28px;">
     <div class="field-head">
-      <h2>你想討論的問題是什麼？</h2>
-      <span class="muted text-sans" style="font-size: 12px;">
-        選填 · 若你略過，我們會幫你建議一個
-      </span>
+      <h2><label for="question">你想討論的問題是什麼？</label></h2>
+      <span class="muted text-sans" style="font-size: 13px;">選填</span>
     </div>
-    <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
+    <p
+      id="question-help"
+      class="muted text-sans"
+      style="font-size: 13px; margin: 0 0 12px;"
+    >
       一個能讓對話保持聚焦的問題。如果你還沒有，我們會根據你的意見草擬一個，你可以修改或替換它。
     </p>
     <div class="question-field">
       <input
+        id="question"
+        aria-describedby="question-help question-note"
         type="text"
         class="field"
         placeholder="例如：大學課堂應該允許使用 AI 工具嗎？"
@@ -155,37 +150,43 @@
           <span class="typing-dots small"
             ><span></span><span></span><span></span></span
           >
-          Suggesting
+          產生中
         {:else}
           <Sparkles />
           {questionSet ? "重寫" : "幫我建議一個"}
         {/if}
       </button>
     </div>
-    <div class="muted text-sans" style="font-size: 12px; margin-top: 8px;">
+    <div
+      id="question-note"
+      class="muted text-sans"
+      style="font-size: 13px; margin-top: 8px;"
+    >
       {questionSet
-        ? "這會放在對話上方，作為你的定錨。"
+        ? "這個問題會固定顯示在對話上方。"
         : "想留白嗎？沒問題——你開始時我們會幫你產生一個。"}
     </div>
   </div>
 
-  <div class="row-between" style="margin-top: 32px;">
-    <button
-      class="btn btn-ghost"
-      onclick={onImport}
-      title="Import a previous session"
-    >
-      <Upload /> Import session
+  <div class="row-between start-actions">
+    <button class="btn btn-ghost" onclick={onImport}>
+      <Upload /> 匯入先前的對話
     </button>
     <button
       class="btn btn-primary"
-      disabled={!ready}
+      disabled={!ready || questionGenerating}
       onclick={onBegin}
-      title={ready ? "" : "請先寫下你的意見"}
     >
-      開始反思 <ArrowRight class="btn-arrow" />
+      {#if questionGenerating}
+        正在準備問題…
+      {:else}
+        開始反思 <ArrowRight class="btn-arrow" />
+      {/if}
     </button>
   </div>
+  {#if !ready}
+    <p class="muted text-sans start-hint">寫下你的意見後就能開始。</p>
+  {/if}
 
   <section class="about text-sans" aria-labelledby="about-title">
     <h2 id="about-title">關於 StanceLab</h2>
@@ -203,7 +204,7 @@
       </li>
     </ul>
     <p>
-      有用的回應可以引用到記事本，最後匯出成文字草稿；整段對話也能匯出成
+      有用的回應可以引用到草稿，最後匯出成文字檔；整段對話也能匯出成
       JSON，之後再匯入繼續。偏好單線對話時，也可以改用單一 AI 夥伴。
     </p>
     <p class="muted">
@@ -215,6 +216,14 @@
 </div>
 
 <style>
+  .start-actions {
+    margin-top: 32px;
+  }
+  .start-hint {
+    margin: 10px 0 0;
+    font-size: 13px;
+    text-align: right;
+  }
   .about {
     margin-top: 64px;
     padding-top: 28px;

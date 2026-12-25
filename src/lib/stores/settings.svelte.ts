@@ -23,7 +23,7 @@ export const API_PROVIDERS: ApiProviderOption[] = [
   {
     id: "openrouter",
     name: "OpenRouter",
-    keyLabel: "OpenRouter API key",
+    keyLabel: "OpenRouter API 金鑰",
     keyPlaceholder: "sk-or-v1-...",
     help: "Use any OpenRouter chat-completions model.",
     keyUrl: "https://openrouter.ai/keys",
