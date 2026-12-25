@@ -46,17 +46,14 @@
   <h1 class="display">你在想些什麼？</h1>
   <p class="lead" style="margin-bottom: 36px;">
     先寫下你的意見，即使它還粗糙、還沒理清也沒關係。三種不同的 AI
-    聲音會協助你把它拆解開來，一個提問、一個整理、一個反駁，旁邊還有一塊記事本供你發揮。
+    聲音會協助你把它拆解開來，一個提問、一個整理、一個反駁，旁邊還有一塊草稿區供你發揮。
   </p>
 
   <div style="margin-bottom: 28px;">
-    <div class="field-head">
+    <div class="field-head" style="margin-bottom: 12px;">
       <h2><label for="destination">你打算發到哪裡？</label></h2>
       <span class="muted text-sans" style="font-size: 13px;">選填</span>
     </div>
-    <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
-      你計畫把這篇內容發到哪個平台？
-    </p>
     <input
       id="destination"
       type="text"
@@ -123,16 +120,19 @@
   <div style="margin-bottom: 28px;">
     <div class="field-head">
       <h2><label for="question">你想討論的問題是什麼？</label></h2>
-      <span class="muted text-sans" style="font-size: 13px;">
-        選填 · 若你略過，我們會幫你建議一個
-      </span>
+      <span class="muted text-sans" style="font-size: 13px;">選填</span>
     </div>
-    <p class="muted text-sans" style="font-size: 13px; margin: 0 0 12px;">
+    <p
+      id="question-help"
+      class="muted text-sans"
+      style="font-size: 13px; margin: 0 0 12px;"
+    >
       一個能讓對話保持聚焦的問題。如果你還沒有，我們會根據你的意見草擬一個，你可以修改或替換它。
     </p>
     <div class="question-field">
       <input
         id="question"
+        aria-describedby="question-help question-note"
         type="text"
         class="field"
         placeholder="例如：大學課堂應該允許使用 AI 工具嗎？"
@@ -157,7 +157,11 @@
         {/if}
       </button>
     </div>
-    <div class="muted text-sans" style="font-size: 13px; margin-top: 8px;">
+    <div
+      id="question-note"
+      class="muted text-sans"
+      style="font-size: 13px; margin-top: 8px;"
+    >
       {questionSet
         ? "這個問題會固定顯示在對話上方。"
         : "想留白嗎？沒問題——你開始時我們會幫你產生一個。"}
@@ -200,7 +204,7 @@
       </li>
     </ul>
     <p>
-      有用的回應可以引用到記事本，最後匯出成文字草稿；整段對話也能匯出成
+      有用的回應可以引用到草稿，最後匯出成文字檔；整段對話也能匯出成
       JSON，之後再匯入繼續。偏好單線對話時，也可以改用單一 AI 夥伴。
     </p>
     <p class="muted">
